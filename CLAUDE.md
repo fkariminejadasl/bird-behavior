@@ -108,6 +108,7 @@ After each change:
 B=/home/fatemeh/miniconda3/envs/bird/bin
 for i in behavior exps scripts app; do echo $i; $B/black $i -l 88; $B/isort $i --profile black; $B/pyflakes $i; done
 $B/mdformat --number --exclude docs/cheatsheets/clustering.md docs/
+$B/mdformat --number --wrap 80 docs/status.md docs/lesson_learned.md docs/experiments_log.md docs/methods.md
 git diff -U0 -- 'docs/*.md' | grep '^+[^+|]' | awk 'length > 81'
 ```
 
@@ -118,9 +119,12 @@ git diff -U0 -- 'docs/*.md' | grep '^+[^+|]' | awk 'length > 81'
   rules are rewritten into broken text and rows of underscores.
 - A backslash escape added by mdformat means ambiguous markdown: use backticks,
   or reflow so that no line starts with a number and a period.
-- mdformat does not rewrap paragraphs; the last command prints added lines over
-  80 characters to rewrap (the Quick reference keeps one line per entry). An
-  edit that ends mid-line joins the rest of the old line onto it.
+- The second mdformat call rewraps every paragraph of those four files at 80
+  characters. `descriptions.md` is not rewrapped, because its Quick reference
+  keeps one line per entry: the last command prints its added lines over 80
+  characters, and a short line left in the middle of a paragraph is not caught,
+  so rewrap both by hand. An edit that ends mid-line joins the rest of the old
+  line onto it.
 - Never run mdformat on `presentation/`. A Marp slide must fit one page; Marp
   silently cuts the bottom. Keep about 12 lines of body text: a line over about
   72 visible characters counts twice, and a title over about 48 characters
@@ -170,9 +174,6 @@ Update the related documents in the same change:
   the conclusion in one line, where `lesson_learned.md` gives the reasoning. A
   technical name goes in italic parentheses after the plain-language version,
   so a specialist can still place it.
-- `presentation/update.md`: the meeting updates, one slide per meeting, newest
-  first. The user writes it. Do not add to it, reorder it or fill it in; only
-  correct the wording and nothing else.
 - `presentation/README.md`: which figures the talk uses, what each shows, and
   the exact steps to remake them. No findings here, only mechanics.
 

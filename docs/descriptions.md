@@ -404,17 +404,17 @@ How the segment counts above add up to 5080, all in segments of 20 records:
 A table by Julia, an ecologist, received by email on 2026-11-16:
 `/home/fatemeh/Downloads/behaviours_spoonbills_to_gulls.xlsx`, one sheet. One
 row per spoonbill behaviour of Lok et al., with whether gulls show it, the gull
-class she expects a model to give, an alternative, the general activity
-(Flight, Sit-Stand, Terrestrial locomotion, Float) and comments. Gull
-names are those of Table S1 of the Judy supplement: Stationary is our SitStand,
-Walk TerLoco, Peck Pecking, Mixed Manouvre. Copied into
+class she expects a model to give, an alternative, the general activity (Flight,
+Sit-Stand, Terrestrial locomotion, Float) and comments. Gull names are those of
+Table S1 of the Judy supplement: Stationary is our SitStand, Walk TerLoco, Peck
+Pecking, Mixed Manouvre. Copied into
 `exps/eval_cross_species.py::SPOONBILL_TO_GULL`.
 
 - fly-flap can be Flap, ExFlap or Manouvre (three rows).
-- The preening, washing, shaking and stand-other labels have no gull class;
-  her alternative is Stationary.
-- for-search, head swung in the water, is not found in gulls; her guess is
-  Peck, or Walk.
+- The preening, washing, shaking and stand-other labels have no gull class; her
+  alternative is Stationary.
+- for-search, head swung in the water, is not found in gulls; her guess is Peck,
+  or Walk.
 - drink is Stationary, or Peck by its head movements.
 - Float and Boat have no spoonbill row: spoonbills seldom float or sit on boats.
 - beg is not in the table.
@@ -587,27 +587,25 @@ device_id, date_time,index,groun_truth label,imu_x,imu_y,imu_z,gps_m/s,label,con
 - `scripts/train_joint.py`: one model on gulls and spoonbills together
   (exp212-213). 18 joint classes, the finer of the two species where they
   differ. Each species label is the set of joint classes it can be
-  (`GULL_TO_JOINT`, `SPOONBILL_TO_JOINT`, from Spoonbill to gull labels,
-  above), and the loss is minus the log of the probability summed over that
-  set. Or 23 classes, one per label, no map (`SEPARATE_CLASSES`, exp214-215):
-  plain cross-entropy. Each species keeps the split of its own models,
-  checked by reproducing the valid accuracy of exp197 and exp207. Writes the
-  checkpoints, tensorboard
-  and, in `failed/<exp>_joint/`, accuracy per species, counts per label and
-  joint class, each also drawn as a confusion matrix
+  (`GULL_TO_JOINT`, `SPOONBILL_TO_JOINT`, from Spoonbill to gull labels, above),
+  and the loss is minus the log of the probability summed over that set. Or 23
+  classes, one per label, no map (`SEPARATE_CLASSES`, exp214-215): plain
+  cross-entropy. Each species keeps the split of its own models, checked by
+  reproducing the valid accuracy of exp197 and exp207. Writes the checkpoints,
+  tensorboard and, in `failed/<exp>_joint/`, accuracy per species, counts per
+  label and joint class, each also drawn as a confusion matrix
   (`counts_<checkpoint>_<split>.png`, `plot_counts`: an orange box marks the
   label's set), and F1 per label. A new map needs new constant names, so that
   `exps/eval_joint.py` still reads exp212-213 right.
-- `scripts/train_species_heads.py`: one model on gulls and spoonbills with
-  three heads on shared features (`BirdModelSpeciesHeads`, exp216-221): a
-  coarse head on 4 groups both species share (`COARSE`: fly, water, land
-  inactive, land active), and a fine head per species, so a fine prediction is
-  always a class of the segment's own species. A species token, two constant
-  input channels, is dropped (both 0) for a share `token_drop` of the training
-  segments, so the model also runs on an unknown species. drink is left out
-  after the split; both valid sets stay those of the single-species models.
-  Writes accuracies and a confusion matrix per checkpoint, split and token in
-  `failed/<exp>_heads/`.
+- `scripts/train_species_heads.py`: one model on gulls and spoonbills with three
+  heads on shared features (`BirdModelSpeciesHeads`, exp216-221): a coarse head
+  on 4 groups both species share (`COARSE`: fly, water, land inactive, land
+  active), and a fine head per species, so a fine prediction is always a class
+  of the segment's own species. A species token, two constant input channels, is
+  dropped (both 0) for a share `token_drop` of the training segments, so the
+  model also runs on an unknown species. drink is left out after the split; both
+  valid sets stay those of the single-species models. Writes accuracies and a
+  confusion matrix per checkpoint, split and token in `failed/<exp>_heads/`.
 - `scripts/train.py`: the older supervised training script.
 - `scripts/train_sup_contrastive.py`: supervised classification plus a
   supervised contrastive loss (`SupConLoss`, `contrast_mode="one"`) on the
@@ -734,21 +732,21 @@ What each costs or buys, and why augmentation must stay on the train data:
 - `exps/eval_cross_species.py`: each species' model on every segment of the
   other species: exp197 on `spoonbill_starts.csv`, the spoonbill runs on
   `starts.csv`. Scores each class by the label map (Spoonbill to gull labels,
-  above): % given the expected class, the expected or alternative class, and
-  the same general activity; the spoonbill models with the map read backwards.
+  above): % given the expected class, the expected or alternative class, and the
+  same general activity; the spoonbill models with the map read backwards.
   Prints a count table of where each class goes, the mean x, y and z per class
   of both species, and each model's accuracy on its own species as a check.
-- `exps/eval_joint.py`: the joint models (exp212-215) beside the
-  single-species models, on the same valid segments, at epoch 4000: accuracy
-  and F1 per label for each species; where the set models put gull SitStand,
-  gull Pecking and spoonbill fly-flap among their joint classes; and, for the
-  23-class models, which classes of the other species each label gets.
-- `exps/eval_species_heads.py`: the species-heads models (exp216-221) beside
-  the single-species models, on the same valid segments, at epoch 4000: fine
-  and coarse accuracy per species, token given and dropped (a single-species
-  model's coarse accuracy maps its prediction to its group), F1 per label, and
-  each species read through the other species' fine head, for the labels in
-  `track` over every run.
+- `exps/eval_joint.py`: the joint models (exp212-215) beside the single-species
+  models, on the same valid segments, at epoch 4000: accuracy and F1 per label
+  for each species; where the set models put gull SitStand, gull Pecking and
+  spoonbill fly-flap among their joint classes; and, for the 23-class models,
+  which classes of the other species each label gets.
+- `exps/eval_species_heads.py`: the species-heads models (exp216-221) beside the
+  single-species models, on the same valid segments, at epoch 4000: fine and
+  coarse accuracy per species, token given and dropped (a single-species model's
+  coarse accuracy maps its prediction to its group), F1 per label, and each
+  species read through the other species' fine head, for the labels in `track`
+  over every run.
 - `exps/spoonbill_data_stats.py`: counts the spoonbill data: records, fixes and
   data quality per file, the 20 Hz check, and segments per behaviour and per
   bird, with the bouts too short for one segment. Prints only; tables in

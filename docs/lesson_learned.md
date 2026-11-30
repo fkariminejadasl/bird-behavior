@@ -8,8 +8,7 @@ number is measured, in [status.md](status.md); the data, model and scripts in
 
 - **Data and labels**: spoonbill data, label noise and cleaning, IMU
   calibration, Ornitela GPS, the GPS speed cut.
-- **Model and training**: rotation, the magnitude channels, the receptive
-  field.
+- **Model and training**: rotation, the magnitude channels, the receptive field.
 - **Measuring**: how to score and compare models, with and without labels.
 - **Engineering pitfalls**: traps in the code.
 - **Early runs**: exp15-exp133, from the training logs of old scripts.
@@ -57,10 +56,10 @@ R code; the rules are in `docs/methods.md`, rule 1. The numbers below are from
   not installed, so this R output is the only check. It needs `q_static` 0.85,
   the value of the R example, and every row of the file, GPS rows too: each
   carries one IMU sample.
-- **On a bird it is one scale, not one per axis.** The resting samples of all
-  15 tags cover too few postures (coverage 0.0006-0.0119, cutoff 0.02), so
-  `auto` falls back to one scale and no offset. The per-axis fit is tested only
-  on synthetic data (`tests/test_data.py::test_acc_calibrate`: offsets within 1
+- **On a bird it is one scale, not one per axis.** The resting samples of all 15
+  tags cover too few postures (coverage 0.0006-0.0119, cutoff 0.02), so `auto`
+  falls back to one scale and no offset. The per-axis fit is tested only on
+  synthetic data (`tests/test_data.py::test_acc_calibrate`: offsets within 1
   count, scales within 0.2%). For a per-axis fit, calibrate the tag before
   deployment (`docs/methods.md`, Calibrating a tag off the bird).
 - **A short time range falls back to 1058.8, which is not exact.** With fewer
@@ -165,8 +164,8 @@ bursts, 0.60%. They are listed in `label_noise_candidates.csv` and dropped by
   85% of the flagged bursts, which looks like strong support until you see it
   also disagrees with 8.3% of all bursts (exp194: 15% and 0.9%). The script
   prints both for that reason.
-- **Check whether flags cluster by device and day.** 16 of the 26 are device
-  805 on 2014-06-07: more likely a GPS or device fault than 16 separate labeling
+- **Check whether flags cluster by device and day.** 16 of the 26 are device 805
+  on 2014-06-07: more likely a GPS or device fault than 16 separate labeling
   mistakes.
 - **A constant signal at high speed is ambiguous.** Sitting on a fast boat and
   gliding both give a smooth signal at speed; only the GPS track or altitude
@@ -196,10 +195,10 @@ One network on gulls and spoonbills (numbers in `status.md`, Both species).
   the seed spread: the signal already tells a gull from a spoonbill. So the
   model can also run on a species it was not trained on.
 - **A translation can hold for one label and not another.** Through the
-  spoonbill head, gull walking reads as spoonbill walk in all three runs
-  without rotation, but the gull SitStand split into rest and alert flips in
-  one of the three (exp221). Read a translation over several seeds, and check
-  it with labels before using it.
+  spoonbill head, gull walking reads as spoonbill walk in all three runs without
+  rotation, but the gull SitStand split into rest and alert flips in one of the
+  three (exp221). Read a translation over several seeds, and check it with
+  labels before using it.
 
 ### One class per label: rotation mixes the species more (exp214-215)
 
@@ -209,14 +208,14 @@ One model on both species with 23 classes, one per gull and spoonbill label
 - **The right behaviour of the other species counts as wrong.** exp215 gets
   87.90% of gull and 87.13% of spoonbill valid segments, the set model exp213
   91.32% and 92.08% (`exps/eval_joint.py`).
-- **Without rotation the model keeps the species apart.** 30 of 438 gull and
-  32 of 505 spoonbill valid segments get a class of the other species; with
+- **Without rotation the model keeps the species apart.** 30 of 438 gull and 32
+  of 505 spoonbill valid segments get a class of the other species; with
   rotation 64 and 80 (`exps/eval_joint.py`). Why is a guess: the tag sits
   differently on the two species, and rotation hides that.
 - **Read the cells between the species, not a forced choice.** Taking each
   segment's best class among the other species' classes only is arbitrary:
-  training pushed all of them down. exp215 put most for-search segments in
-  Soar (tried, no script kept).
+  training pushed all of them down. exp215 put most for-search segments in Soar
+  (tried, no script kept).
 
 ### Set labels leave the split open: gull SitStand differs by run (exp212-213)
 
@@ -228,20 +227,20 @@ One model on both species, each label a set of joint classes
   species. exp213 calls 443 of 1502 gull SitStand bursts stand-alert and 62
   sit-alert; exp212, which differs only in rotation, 606 and 0
   (`exps/eval_joint.py`).
-- **Accuracy cannot see that split.** Gull SitStand F1 is 0.96 for exp213
-  and 0.95 for exp212, whatever the split. Read a split inside a set over
-  several runs, and check it on a few labeled bursts.
-- **Keep species-only classes out of a set.** A gull-only SitStand class next
-  to stand-rest and stand-alert would take every gull resting burst at no
-  cost, and nothing would carry over. A design choice, not tested.
+- **Accuracy cannot see that split.** Gull SitStand F1 is 0.96 for exp213 and
+  0.95 for exp212, whatever the split. Read a split inside a set over several
+  runs, and check it on a few labeled bursts.
+- **Keep species-only classes out of a set.** A gull-only SitStand class next to
+  stand-rest and stand-alert would take every gull resting burst at no cost, and
+  nothing would carry over. A design choice, not tested.
 - **One model for two species costs accuracy.** At one seed, exp213 is 2.5
-  points below the gull models (93.84-94.06%) and 1.2 below the spoonbill
-  models (93.27-94.65%) on their own valid splits (`exps/eval_joint.py`).
+  points below the gull models (93.84-94.06%) and 1.2 below the spoonbill models
+  (93.27-94.65%) on their own valid splits (`exps/eval_joint.py`).
 
 ### Spoonbill models trained with rotation do better on gulls (exp206-211)
 
-Each spoonbill model on all 4338 gull bursts, scored by an ecologist's label
-map (`exps/eval_cross_species.py`; tables in `status.md`, Across species).
+Each spoonbill model on all 4338 gull bursts, scored by an ecologist's label map
+(`exps/eval_cross_species.py`; tables in `status.md`, Across species).
 
 - **The worse model on its own species carries over better.** Of 3433 scored
   gull bursts, 75.5-84.7% get the expected or alternative spoonbill label with
@@ -300,11 +299,11 @@ parameters instead of 5,129. The results are in `status.md`, Gulls.
   frame back is a TODO in `status.md`.
 - **`mag` carries most of the gain.** In a random forest on burst summaries,
   scored on randomly rotated data, adding one channel at a time raises valid
-  accuracy by 1.69 points for `mag`, 0.59 for `dyn_mag` and 0.04 for
-  `jerk_mag`, and all three by 2.33 (mean of 5 draws). `dyn_mag` and `jerk_mag`
-  correlate at 0.96, so they are nearly one feature. On unrotated data all three
-  add 0.18 points: the raw axes already separate the behaviours, so the channels
-  buy invariance, not new information (`exps/magnitude_features_prior.py`).
+  accuracy by 1.69 points for `mag`, 0.59 for `dyn_mag` and 0.04 for `jerk_mag`,
+  and all three by 2.33 (mean of 5 draws). `dyn_mag` and `jerk_mag` correlate at
+  0.96, so they are nearly one feature. On unrotated data all three add 0.18
+  points: the raw axes already separate the behaviours, so the channels buy
+  invariance, not new information (`exps/magnitude_features_prior.py`).
 - **Compute them once at load time, before augmentation.** Being invariant, they
   stay correct whatever rotation follows. Jitter, scaling and warp would break
   that, and the channels would have to be recomputed per batch.
@@ -376,8 +375,8 @@ The same spoonbill model (no rotation, mean of 3 seeds) gets prey ingestion F1
   example 11 records of searching then 9 of ingesting. The model gives one
   answer for the 20 records, and each record is scored against its own label:
   answering ingest there gets 9 of 20 right.
-- Prey ingestion suffers most because its bouts are short: see "Short
-  behaviours are lost at 20 records" above.
+- Prey ingestion suffers most because its bouts are short: see "Short behaviours
+  are lost at 20 records" above.
 - Their test is easier in one way: they split per segment, so train and test
   share fixes; ours share none. But theirs is the mean of 100 splits, ours one
   split of 79 fixes, and both test the training birds.
@@ -395,13 +394,13 @@ is not possible: sit-alert, stand-other, drink and beg each come from one bird
 exp194 has the highest valid accuracy, 96.35%, and falls to 13.05% when the tag
 is turned at random. exp197 is 1.83 points lower and holds 93.66%
 (`exps/eval_labeled.py`). The labeled data is one logger type, mounted much the
-same way on every bird, so the valid split cannot see a change of mounting.
-Test the orientation too.
+same way on every bird, so the valid split cannot see a change of mounting. Test
+the orientation too.
 
 ### The train-valid gap tells overfitting from underfitting
 
-exp194 reaches 99.44% train and 96.35% valid accuracy: it memorises. exp196,
-the same model trained with rotation, reaches 91.56% train and 92.69% valid: it
+exp194 reaches 99.44% train and 96.35% valid accuracy: it memorises. exp196, the
+same model trained with rotation, reaches 91.56% train and 92.69% valid: it
 underfits. The augmentation decides which, not the parameter count
 (`exps/eval_labeled.py`).
 
@@ -411,9 +410,9 @@ underfits. The augmentation decides which, not the parameter count
   the errors are in the rare classes. Per class, exp194 to exp196: TerLoco 0.97
   to 0.89, Manouvre 0.84 to 0.67, Pecking 0.94 to 0.68; every other class moves
   0.03 or less (`exps/eval_labeled.py`).
-- Small classes swing. One of the 16 Manouvre valid bursts moves Manouvre
-  recall by 0.06. One of the 4 ExFlap bursts moves ExFlap recall by 0.25, and so
-  the pooled class-balanced F1, the mean recall over 9 classes, by 0.03.
+- Small classes swing. One of the 16 Manouvre valid bursts moves Manouvre recall
+  by 0.06. One of the 4 ExFlap bursts moves ExFlap recall by 0.25, and so the
+  pooled class-balanced F1, the mean recall over 9 classes, by 0.03.
   `exps/eval_labeled.py` prints the bursts per class for this reason.
 - Class-balanced F1 needs every class in valid. With no drink segment in the
   spoonbill valid split, `behavior/utils.py::per_class_statistics_balanced`
@@ -476,11 +475,10 @@ model works on a new bird.
 
 Counting every class change between consecutive bursts of a fix, exp194 and
 exp196 look the same: 17.65% and 16.14% of pairs. Counting only changes never
-seen between labeled behaviours: 6.66% and 4.92% (`exps/eval_unlabeled.py`).
-In the labeled data only 10 of 36 behaviour pairs ever follow one another in a
-fix, led by Soar-Manouvre (37 transitions), SitStand-Pecking (31) and
-TerLoco-Pecking (23) (`exps/label_cooccurrence.py`, its
-`label_transitions.csv`).
+seen between labeled behaviours: 6.66% and 4.92% (`exps/eval_unlabeled.py`). In
+the labeled data only 10 of 36 behaviour pairs ever follow one another in a fix,
+led by Soar-Manouvre (37 transitions), SitStand-Pecking (31) and TerLoco-Pecking
+(23) (`exps/label_cooccurrence.py`, its `label_transitions.csv`).
 
 ### Check a new evaluation against stored predictions
 
@@ -502,9 +500,9 @@ them is a free check of new evaluation code. It was done once for
   `exps/eval_labeled.py::build_splits` does.
 - `behavior/data.py::prepare_train_valid_dataset` gives one transform object to
   both the train and the eval dataset, so an augmentation would change the eval
-  data too (TODO in `status.md`). `scripts/batch_train_supervised.py` avoids
-  it: the transform sits on the `GpuBatches` train loader, and the eval dataset
-  has none.
+  data too (TODO in `status.md`). `scripts/batch_train_supervised.py` avoids it:
+  the transform sits on the `GpuBatches` train loader, and the eval dataset has
+  none.
 - Rotating each burst in Python, one at a time in `BirdDataset.__getitem__`,
   made exp195 take 47 min. The batched transforms of
   `behavior/data_augmentation.py`, applied per batch by `bd.GpuBatches`, ran the
@@ -547,8 +545,8 @@ here are not reliable.
   encoder with dropout 0.7 reached 78.82% (exp91), with 0.1 86.93% and a smaller
   gap (exp92); without dropout the gap is gone (exp87, exp96). A valid share of
   10, 30 or 50% did not change this (exp91, exp93, exp94).
-- A wider `BirdModel` (width 96, 58,282 parameters at 10 classes) gave 93.7%
-  and overfit, against 94.5% at width 30 (exp67, exp45). Four layers gave 94.0%
+- A wider `BirdModel` (width 96, 58,282 parameters at 10 classes) gave 93.7% and
+  overfit, against 94.5% at width 30 (exp67, exp45). Four layers gave 94.0%
   (exp70), and 94.8% with a residual connection (exp71).
 - 8 attention heads gave the small transformer 85.8%, against 84.92% for exp85
   (exp87, embedding size 16).
@@ -558,8 +556,8 @@ here are not reliable.
 - Sampling alone did not hurt, against what the old notes say: exp127 has 95.84%
   valid against 95.36% for exp125; only its train accuracy is lower, 94.29%
   against 96.94%. Rerun it before citing it either way.
-- GPS speed matters: without it, 93.76% against 95.36% (exp131, exp125); the
-  old notes name Boat and SitStand. Dividing the speed by its maximum raised
+- GPS speed matters: without it, 93.76% against 95.36% (exp131, exp125); the old
+  notes name Boat and SitStand. Dividing the speed by its maximum raised
   accuracy from 25% to 53% early on (exp19).
 - Less data costs accuracy: 20% of the data gave 89.4% (exp66), against about
   95% for all of it (exp45). 25% more data than exp45 gave no gain, 94.3%

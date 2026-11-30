@@ -1,21 +1,22 @@
 # Status
 
-Where the project stands. Read this first. The results tables
-live here only. The details of each run are in
-[experiments_log.md](experiments_log.md), the reasons in
-[lesson_learned.md](lesson_learned.md), and what each script does in
+Where the project stands. Read this first. The results tables live here only.
+The details of each run are in [experiments_log.md](experiments_log.md), the
+reasons in [lesson_learned.md](lesson_learned.md), and what each script does in
 [descriptions.md](descriptions.md).
 
 ## Working models
 
 - **Gulls: exp197.** `BirdModelSmallDilated` with 7 input channels (IMU x, y, z,
-  GPS speed, and 3 magnitude channels, `add_magnitudes`), trained with a random
-  3D rotation of the acceleration, on `starts.csv`. Valid accuracy 94.52% of 438
-  valid bursts (`exps/eval_labeled.py`). It stays on the raw labels, not
+  GPS speed, and the magnitude channels `mag`, `dyn_mag` and `jerk_mag`: the
+  length of the acceleration, its length after the burst mean is removed, and
+  its change from one record to the next; `add_magnitudes`), trained with a
+  random 3D rotation of the acceleration, on `starts.csv`. Valid accuracy 94.52%
+  of 438 valid bursts (`exps/eval_labeled.py`). It stays on the raw labels, not
   `starts_clean.csv`: see "Retraining on the cleaned labels" in
   `lesson_learned.md`.
 - exp194, the same model with 4 channels and no rotation, has the highest valid
-  accuracy, 96.35%, but falls to 13.05% when the tag is turned at random
+  accuracy, 96.35%, but falls to 13.05% when the tag is rotated at random
   (`exps/eval_labeled.py`).
 - **Spoonbills: none chosen yet.** Best so far is the exp197 recipe without
   rotation, split by fix (exp207, exp210, exp211): 93.27-94.65% of 505 valid
@@ -55,9 +56,9 @@ Measures, all on the valid split:
   of the training CSVs, and `valid_F1` and `valid_F1_bal` of
   `exps/eval_labeled.py`. Checked on exp194-197: for exp197, plain 0.95 against
   94.52%, class-balanced 0.90 against a mean recall of 0.898.
-- **Accuracy at another orientation, %**: accuracy on the same 438 labeled
-  valid bursts with the accelerometer axes changed: x and y swapped, tilted
-  20-90 degrees, or a random 3D rotation, mean of 20 (`exps/eval_labeled.py`).
+- **Accuracy at another orientation, %**: accuracy on the same 438 labeled valid
+  bursts with the accelerometer axes changed: x and y swapped, tilted 20-90
+  degrees, or a random 3D rotation, mean of 20 (`exps/eval_labeled.py`).
 
 Label-free checks, on the 115,266 bursts of device 6004, which has no labels
 (`exps/eval_unlabeled.py`). Each counts predictions that contradict something
@@ -83,8 +84,8 @@ its own label: 602 windows, 12,040 records. How the papers score:
 
 Across species (`exps/eval_cross_species.py`): each model on every segment of
 the other species, all 5080 spoonbill segments or all 4338 gull bursts. What
-counts as right comes from an ecologist's table (`descriptions.md`, Spoonbill
-to gull labels); the spoonbill models are scored with it read backwards.
+counts as right comes from an ecologist's table (`descriptions.md`, Spoonbill to
+gull labels); the spoonbill models are scored with it read backwards.
 
 - **% expected**: the share of a class's segments given the class the table
   expects.
@@ -112,22 +113,25 @@ splits.
 
 438 valid bursts, `<exp>_best.pth` (`exps/eval_labeled.py`).
 
-| exp | what changed                  | accuracy % | class-balanced F1, pooled | accuracy %, x/y swapped | accuracy %, random rotation |
-| --- | ----------------------------- | ---------- | ------------------------- | ----------------------- | --------------------------- |
-| 194 | no augmentation, 4 channels   | 96.35      | 0.92                      | 71.46                   | 13.05                       |
-| 195 | + random rotation in training | 92.24      | 0.84                      | 90.41                   | 90.67                       |
-| 196 | exp195 rerun, rotation on GPU | 92.69      | 0.83                      | 93.15                   | 92.03                       |
-| 197 | exp196 + 3 magnitude channels | 94.52      | 0.90                      | 94.52                   | 93.66                       |
+| exp | what changed                                                                          | accuracy % | class-balanced F1, pooled | accuracy %, x/y swapped | accuracy %, random rotation |
+| --- | ------------------------------------------------------------------------------------- | ---------- | ------------------------- | ----------------------- | --------------------------- |
+| 194 | `BirdModelSmallDilated`, receptive field the whole burst; no augmentation, 4 channels | 96.35      | 0.92                      | 71.46                   | 13.05                       |
+| 195 | + random rotation in training                                                         | 92.24      | 0.84                      | 90.41                   | 90.67                       |
+| 196 | exp195 rerun, rotation on GPU                                                         | 92.69      | 0.83                      | 93.15                   | 92.03                       |
+| 197 | exp196 + `mag`, `dyn_mag`, `jerk_mag`                                                 | 94.52      | 0.90                      | 94.52                   | 93.66                       |
 
-Without rotation in training (exp194), accuracy drops once the axes change:
-clearly with x and y swapped, to near chance with a random rotation. With
-rotation (exp195-197) it barely changes. The magnitude channels (exp197) win
-back part of the accuracy that rotation lowers.
+exp194's receptive field covers the whole burst, which raised accuracy over the
+older `BirdModel`, most for Pecking; the switch followed a clear wing beat read
+as Manouvre (`lesson_learned.md`, the receptive-field lesson). Without rotation
+in training (exp194), accuracy drops once the axes change: clearly with x and y
+swapped, to near chance with a random rotation. With rotation (exp195-197) it
+barely changes. The magnitude channels (exp197) win back part of the accuracy
+that rotation lowers.
 
 ### Gulls, label-free
 
-Device 6004, 115,266 bursts, `<exp>_best.pth` (`exps/eval_unlabeled.py`).
-exp195 was not scored.
+Device 6004, 115,266 bursts, `<exp>_best.pth` (`exps/eval_unlabeled.py`). exp195
+was not scored.
 
 | exp | mean confidence | speed conflict % | place conflict % | unseen flip % | rotation flip % |
 | --- | --------------- | ---------------- | ---------------- | ------------- | --------------- |
@@ -157,14 +161,14 @@ All 4338 bursts of `starts.csv`, the acceleration kept and only the speed
 changed (`exps/speed_reliance.py`). b3 is one ExFlap burst at 4.99 m/s (782,
 2014-05-26 10:41:11, index 14).
 
-- **b3 P(ExFlap), 0-1**: its ExFlap probability with the speed set to 0, 5,
-  10, 15 and 20 m/s.
+- **b3 P(ExFlap), 0-1**: its ExFlap probability with the speed set to 0, 5, 10,
+  15 and 20 m/s.
 - **ExFlap mean P, 0-1**: the mean ExFlap probability of the 38 ExFlap bursts,
   with the speed set to 0 and to 20 m/s.
-- **Changed, %**: bursts whose class changes when the speed changes. A burst
-  has one speed, that of its fix, on all its 20 records. Shuffled: the speeds
-  are swapped between bursts at random, so each burst gets the speed of
-  another, mean of 5 shuffles. Speed 0: every burst gets speed 0.
+- **Changed, %**: bursts whose class changes when the speed changes. A burst has
+  one speed, that of its fix, on all its 20 records. Shuffled: the speeds are
+  swapped between bursts at random, so each burst gets the speed of another,
+  mean of 5 shuffles. Speed 0: every burst gets speed 0.
 
 | exp | labels | checkpoint | b3 P(ExFlap), 0/5/10/15/20 m/s | ExFlap mean P, 0 vs 20 m/s | changed, shuffled, % of bursts | changed, speed 0, % of bursts |
 | --- | ------ | ---------- | ------------------------------ | -------------------------- | ------------------------------ | ----------------------------- |
@@ -210,8 +214,8 @@ between train and test; ours does not.
 ### Across species
 
 The gull model, exp197 at its best epoch (`197_best.pth`; it has no epoch-4000
-checkpoint), on all 5080 spoonbill segments (`exps/eval_cross_species.py`).
-The last column counts the expected and the alternative class together, so
+checkpoint), on all 5080 spoonbill segments (`exps/eval_cross_species.py`). The
+last column counts the expected and the alternative class together, so
 for-search there is Pecking or TerLoco; the count per class is in
 `experiments_log.md`, Across species. Rest, alert, flight, for-handle and
 for-intake get the expected gull class, preening the alternative SitStand;
@@ -255,11 +259,11 @@ without, gull walking is mostly missed. Flight depends on the seed.
 ### Both species in one model
 
 Valid accuracy %, at epoch 4000, the last, for every run here
-(`exps/eval_joint.py`); exp197 at its best epoch is in Gulls, labeled.
-Gull-only and spoonbill-only models: mean (min-max) of 3 seeds. Joint models:
-one seed, 32984, each. Sets: 18 joint classes from the ecologist's map. 23
-classes: one per label, no map. Both joint models are below the single-species
-models, 23 classes the most.
+(`exps/eval_joint.py`); exp197 at its best epoch is in Gulls, labeled. Gull-only
+and spoonbill-only models: mean (min-max) of 3 seeds. Joint models: one seed,
+32984, each. Sets: 18 joint classes from the ecologist's map. 23 classes: one
+per label, no map. Both joint models are below the single-species models, 23
+classes the most.
 
 | model                             | exp           | gull, 438 bursts, % at epoch 4000 | spoonbill, 505 segments, % at epoch 4000 |
 | --------------------------------- | ------------- | --------------------------------- | ---------------------------------------- |
@@ -274,16 +278,16 @@ models, 23 classes the most.
 At epoch 4000, the set models split the 1502 gull SitStand bursts (train and
 valid) into stand-rest, sit-alert and stand-alert: 952, 62 and 443 for exp213,
 819, 0 and 606 for exp212 (`exps/eval_joint.py`). The ecologist says gulls do
-not have rest and alert as separate behaviours, so this split means nothing
-for gulls.
+not have rest and alert as separate behaviours, so this split means nothing for
+gulls.
 
 Where the 23-class models give a label a class of the other species, the most
 frequent, at epoch 4000, over all segments, train and valid
-(`exps/eval_joint.py`). With 
-rotation the species mix more: 64 of 438 gull and 80 of 505 spoonbill valid
-segments get a class of the other species, against 30 and 32 without. The
-pairs that mix are those of the ecologist's map: rest, alert and preening with
-SitStand, for-search with Pecking and TerLoco, fly-soar with Soar.
+(`exps/eval_joint.py`). With rotation the species mix more: 64 of 438 gull and
+80 of 505 spoonbill valid segments get a class of the other species, against 30
+and 32 without. The pairs that mix are those of the ecologist's map: rest, alert
+and preening with SitStand, for-search with Pecking and TerLoco, fly-soar with
+Soar.
 
 | label                 | segments | exp214, rotation, epoch 4000                   | exp215, no rotation, epoch 4000               |
 | --------------------- | -------- | ---------------------------------------------- | --------------------------------------------- |
@@ -301,9 +305,9 @@ SitStand, for-search with Pecking and TerLoco, fly-soar with Soar.
 
 ### Both species, coarse and per-species heads
 
-One shared network, a coarse head on 4 groups and a fine head per species,
-with a species token (`scripts/train_species_heads.py`). Three seeds per arm,
-mean (min-max), all at epoch 4000, the last (`exps/eval_species_heads.py`).
+One shared network, a coarse head on 4 groups and a fine head per species, with
+a species token (`scripts/train_species_heads.py`). Three seeds per arm, mean
+(min-max), all at epoch 4000, the last (`exps/eval_species_heads.py`).
 
 | model                             | exp           | gull, fine % at epoch 4000 | gull, coarse % at epoch 4000 | spoonbill, fine % at epoch 4000 | spoonbill, coarse % at epoch 4000 |
 | --------------------------------- | ------------- | -------------------------- | ---------------------------- | ------------------------------- | --------------------------------- |
@@ -341,7 +345,8 @@ says gulls do not have rest and alert as separate behaviours.
   (`scripts/data/prepare_labeled_data.py`).
 - Unlabeled gull data: 24.6 million bursts from 186 devices, in Parquet
   (`exps/inspect_unlabeled_data.py`).
-- `BirdModelSmallDilated` replaced `BirdModel` (exp194).
+- `BirdModelSmallDilated` replaced `BirdModel` (exp194): its receptive field
+  covers the whole burst.
 - Rotation augmentation (exp195), then batched on the GPU: 47 min to 5 min per
   run (exp196).
 - Magnitude channels (exp197), the working model.
@@ -353,10 +358,10 @@ says gulls do not have rest and alert as separate behaviours.
   (`behavior/data.py::acc_calibrate`). Ornitela bursts take the nearest GPS fix.
 - Spoonbills: data counted, training file built, exp205-211, scored against the
   two papers.
-- Across species: exp197 on spoonbill data, exp206-211 on gull data, scored
-  with an ecologist's label map (`exps/eval_cross_species.py`).
-- Both species in one model: on the ecologist's joint classes (exp212-213),
-  and on 23 classes, one per label (exp214-215), `scripts/train_joint.py`.
+- Across species: exp197 on spoonbill data, exp206-211 on gull data, scored with
+  an ecologist's label map (`exps/eval_cross_species.py`).
+- Both species in one model: on the ecologist's joint classes (exp212-213), and
+  on 23 classes, one per label (exp214-215), `scripts/train_joint.py`.
 - Both species, a coarse head and a fine head per species, with a species token
   (exp216-221, `scripts/train_species_heads.py`).
 
@@ -376,9 +381,8 @@ Spoonbills:
 - **Orientation test.** Run the orientation test of `exps/eval_labeled.py` on
   the runs without rotation, to see how much robustness to the tag's mounting
   they gave up. That script must first learn `split_by` and the spoonbill names.
-- **for-intake** (F1 0.59 on records, the paper 0.73). Try a shorter input
-  (the 2023 paper is best at 0.4 s), or train on windows that hold two
-  behaviours.
+- **for-intake** (F1 0.59 on records, the paper 0.73). Try a shorter input (the
+  2023 paper is best at 0.4 s), or train on windows that hold two behaviours.
 - **Class-balanced F1 without a class.** It is NaN when a class has no valid
   segment (drink). Skip such a class instead.
 
@@ -392,9 +396,8 @@ Gulls:
 - **Recover walking under rotation.** Trained with rotation, the model reads
   walking less well: walking shows in the direction of the tag (body upright,
   swaying sideways), and rotation hides directions. Estimate the gravity
-  direction of each burst, rotate the burst so gravity points down, and train
-  on these axes. Why: "Lengths cannot restore directions" in
-  `lesson_learned.md`.
+  direction of each burst, rotate the burst so gravity points down, and train on
+  these axes. Why: "Lengths cannot restore directions" in `lesson_learned.md`.
 - **Magnitude channels without rotation**, a counterpart of exp194.
 - **Revisit exp197 against the clean-label models** when a second logger, or
   more ExFlap data, can settle it.
@@ -402,8 +405,8 @@ Gulls:
 - **Label about 200 bursts of a new bird**, the only way to get a real accuracy
   there.
 - **Run the place and flicker checks on every new deployment.**
-- **Other things that change the signal besides behaviour**: where the tag
-  sits on the bird, wind, hitting the water. Measure how much each moves the
+- **Other things that change the signal besides behaviour**: where the tag sits
+  on the bird, wind, hitting the water. Measure how much each moves the
   predictions.
 - **Decide the Ornitela x/y swap** for data that comes through the database
   (`docs/methods.md`, Also to know). `get_data` does not swap for now.
