@@ -352,19 +352,17 @@ species: gull exp199, 201, 202 *(exp197's settings)*; spoonbill exp206, 208,
 
 ---
 
-## Gull rest or alert: not testable without labels
+## Spoonbill output on gulls: walking carries over
 
 Gull bursts read through the spoonbill fine output, token unknown
 *(exp216-221, exps/eval_species_heads.py)*
 
 - Flying reads as flying; walking as walking in all 3 runs without
   rotation: 194–270 of 337 walking bursts
-- Sit/stand → rest or alert: with rotation 3 runs agree, 846–890 of 1,502
-  rest; without, one reverses it: 386 rest, 904 alert *(exp221)*
-- Rest and alert: both a still bird with the same tag tilt, x −0.38 and
-  −0.40 g *(exps/eval_cross_species.py)*
-- **Ask:** 50–100 gull sit/stand bursts labelled rest or alert, from
-  video or field notes
+- Sit/stand splits into spoonbill rest and alert differently per seed: one
+  run reverses it, 386 rest and 904 alert of 1,502 *(exp221)*
+- The ecologist: gulls do not have rest and alert as separate behaviours,
+  so this split means nothing for gulls
 
 ---
 
@@ -372,21 +370,23 @@ Gull bursts read through the spoonbill fine output, token unknown
 
 1. **Coarse behaviours transfer between species**: still, flying, active
    on land *(exp197, exp206-211, exps/eval_cross_species.py)*
-2. **Rotation: about 10 points less on spoonbills, more expected classes on
-   gulls** *(exp206-211, exps/eval_spoonbill.py, exps/eval_cross_species.py)*
-3. **One class list for both species lowers accuracy** *(exp212-215,
-   exps/eval_joint.py)*
-4. **Coarse-fine model: the accuracy of one model per species, also with
-   the token unknown** *(exp216-221, exps/eval_species_heads.py)*
-5. **Fine behaviours, such as gull rest or alert, need labels of that
-   species** *(exp216-221, exps/eval_species_heads.py)*
+2. **Rotation: about 10 points lower on spoonbill data, but more gull bursts
+   get their matching spoonbill class**
+   *(exp206-211, exps/eval_spoonbill.py, exps/eval_cross_species.py)*
+3. **One shared class list lowers accuracy; a fine output per species does
+   not** *(exp212-221, exps/eval_joint.py, exps/eval_species_heads.py)*
+4. **The species token is not needed**: the signal identifies the species
+   *(exp216-221, exps/eval_species_heads.py)*
+5. **Gull walking carries over to spoonbill walking**; the rest-alert split
+   does not, and gulls have none *(exp216-221, exps/eval_species_heads.py)*
 
 ---
 
 ## What we learned
 
 1. **A high test score can hide a total failure**: 96.35% valid accuracy,
-   13.05% with the tag turned *(exp194, exps/eval_labeled.py)*
+   but 13.05% on the same bursts rotated at random
+   *(exp194, exps/eval_labeled.py)*
 2. **Confidence is not a health check**: mean 0.74 at 13% accuracy
    *(exp194, exps/recompute_doc_numbers.py)*
 3. **A model can be measured without labels**: count predictions that
@@ -395,20 +395,6 @@ Gull bursts read through the spoonbill fine output, token unknown
    *(exps/find_label_noise.py)*
 5. **Cleaner labels improved only the rule that chose them**: speed
    conflict *(exp199-204, exps/eval_unlabeled.py)*
-
----
-
-## What is next
-
-1. **Test on a real second logger**, not a synthetic rotation of the first
-2. **Recover walking.** The new channels are sizes, so pecking and manoeuvring
-   won part of their score back; walking won none. Walking is read from a
-   *direction* — the body upright, the steps shaking it sideways — and a size
-   cannot carry a direction. The way in is to estimate the tag's orientation on
-   every burst *(gravity direction from the low-pass acceleration)*
-3. **Automate the sea/land and flicker checks** on every new deployment
-4. **Label ~200 bursts from a new bird**, the only way to get a real number
-5. **The other sources of variation**: where the tag sits, wind, water impact
 
 ---
 

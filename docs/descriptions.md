@@ -418,8 +418,10 @@ Walk TerLoco, Peck Pecking, Mixed Manouvre. Copied into
 - drink is Stationary, or Peck by its head movements.
 - Float and Boat have no spoonbill row: spoonbills seldom float or sit on boats.
 - beg is not in the table.
-- She hopes a model trained on both species splits gull Stationary into rest
-  and alert: alike in posture, different in meaning.
+- She hoped a model trained on both species would split gull Stationary into
+  rest and alert: alike in posture, different in meaning. Asked later, in
+  November 2026, she said gulls do not have rest and alert as separate
+  behaviours.
 
 ### Previous data preparation (replaced)
 

@@ -1,6 +1,6 @@
 # Status
 
-Where the project stands, as of 2026-11-17. Read this first. The results tables
+Where the project stands. Read this first. The results tables
 live here only. The details of each run are in
 [experiments_log.md](experiments_log.md), the reasons in
 [lesson_learned.md](lesson_learned.md), and what each script does in
@@ -48,14 +48,16 @@ Measures, all on the valid split:
   matrix so that every class has the same number of valid bursts, 438 / 9, about
   49 (`per_class_statistics_balanced`). ExFlap, with 4 valid bursts, is weighted
   12x.
-- **Pooled F1**: the `Combined` row of the training CSVs, and `valid_F1` and
-  `valid_F1_bal` of `exps/eval_labeled.py`. The plain one equals accuracy / 100.
-  The class-balanced one equals the mean recall over the classes. Checked on
-  exp194-197: for exp197, plain 0.95 against 94.52%, class-balanced 0.90
-  against a mean recall of 0.898.
-- **Accuracy at another orientation, %**: valid accuracy with the accelerometer
-  axes changed: x and y swapped, tilted 20-90 degrees, or a random 3D rotation,
-  mean of 20 (`exps/eval_labeled.py`).
+- **Pooled F1**: one F1 for all classes together instead of one per class.
+  Plain, every valid burst counts once, so it equals accuracy / 100 and adds
+  nothing. Class-balanced, every class counts the same, so it equals the mean
+  recall over the classes and shows the rare classes. It is the `Combined` row
+  of the training CSVs, and `valid_F1` and `valid_F1_bal` of
+  `exps/eval_labeled.py`. Checked on exp194-197: for exp197, plain 0.95 against
+  94.52%, class-balanced 0.90 against a mean recall of 0.898.
+- **Accuracy at another orientation, %**: accuracy on the same 438 labeled
+  valid bursts with the accelerometer axes changed: x and y swapped, tilted
+  20-90 degrees, or a random 3D rotation, mean of 20 (`exps/eval_labeled.py`).
 
 Label-free checks, on the 115,266 bursts of device 6004, which has no labels
 (`exps/eval_unlabeled.py`). Each counts predictions that contradict something
@@ -117,6 +119,11 @@ splits.
 | 196 | exp195 rerun, rotation on GPU | 92.69      | 0.83                      | 93.15                   | 92.03                       |
 | 197 | exp196 + 3 magnitude channels | 94.52      | 0.90                      | 94.52                   | 93.66                       |
 
+Without rotation in training (exp194), accuracy drops once the axes change:
+clearly with x and y swapped, to near chance with a random rotation. With
+rotation (exp195-197) it barely changes. The magnitude channels (exp197) win
+back part of the accuracy that rotation lowers.
+
 ### Gulls, label-free
 
 Device 6004, 115,266 bursts, `<exp>_best.pth` (`exps/eval_unlabeled.py`).
@@ -127,6 +134,10 @@ exp195 was not scored.
 | 194 | 0.89            | 1.45             | 1.18             | 6.66          | 82.76           |
 | 196 | 0.91            | 0.09             | 1.45             | 4.92          | 5.37            |
 | 197 | 0.95            | 0.11             | 1.09             | 4.04          | 1.72            |
+
+Rotation in training cuts speed conflicts and rotation flips; exp197 has the
+fewest place conflicts, unseen flips and rotation flips. Mean confidence does
+not rank the models (`lesson_learned.md`).
 
 ### Gulls, raw against cleaned labels
 
@@ -150,8 +161,10 @@ changed (`exps/speed_reliance.py`). b3 is one ExFlap burst at 4.99 m/s (782,
   10, 15 and 20 m/s.
 - **ExFlap mean P, 0-1**: the mean ExFlap probability of the 38 ExFlap bursts,
   with the speed set to 0 and to 20 m/s.
-- **Changed, %**: bursts whose class changes when each gets another burst's
-  speed (mean of 5 shuffles), or when the speed is set to 0.
+- **Changed, %**: bursts whose class changes when the speed changes. A burst
+  has one speed, that of its fix, on all its 20 records. Shuffled: the speeds
+  are swapped between bursts at random, so each burst gets the speed of
+  another, mean of 5 shuffles. Speed 0: every burst gets speed 0.
 
 | exp | labels | checkpoint | b3 P(ExFlap), 0/5/10/15/20 m/s | ExFlap mean P, 0 vs 20 m/s | changed, shuffled, % of bursts | changed, speed 0, % of bursts |
 | --- | ------ | ---------- | ------------------------------ | -------------------------- | ------------------------------ | ----------------------------- |
@@ -163,6 +176,10 @@ changed (`exps/speed_reliance.py`). b3 is one ExFlap burst at 4.99 m/s (782,
 | 203 | clean  | epoch 4000 | 0.55 0.69 0.54 0.33 0.24       | 0.84 vs 0.77               | 30.6                           | 13.0                          |
 | 204 | clean  | epoch 4000 | 0.84 0.80 0.71 0.58 0.52       | 0.87 vs 0.84               | 29.5                           | 11.5                          |
 
+Models on the cleaned labels change a few more bursts when the speeds are
+shuffled; with the speed set to 0 they do not differ. The ExFlap sweep depends
+on the seed as much as on the labels.
+
 ### Spoonbills
 
 505 valid segments, epoch 4000, seeds 32984, 1234, 5678
@@ -173,19 +190,22 @@ changed (`exps/speed_reliance.py`). b3 is one ExFlap burst at 4.99 m/s (782,
 | yes                  | 206, 208, 209 | 84.55, 84.55, 83.96 |
 | no                   | 207, 210, 211 | 94.26, 93.27, 94.65 |
 
+Without rotation, about 10 points higher at every seed.
+
 Against the papers: F1, 0-1, on records, no rotation, mean of the 3 seeds
-(`exps/eval_spoonbill.py`). Their split shares fixes between train and test;
-ours does not.
+(`exps/eval_spoonbill.py`). Level with or above the papers, except for-intake,
+whose short bouts share windows with other behaviours. Their split shares fixes
+between train and test; ours does not.
 
 | F1, groups of Lok et al. 2025 | forage | walk | fly  | rest | beg  |
 | ----------------------------- | ------ | ---- | ---- | ---- | ---- |
 | Lok et al. 2025, 1.6 s        | 0.96   | 0.61 | 0.98 | 0.95 | 0.89 |
 | ours, 1 s                     | 0.98   | 0.74 | 0.97 | 1.00 | 0.92 |
 
-| F1, classes of Lok et al. 2023 | walk | search | prey ingestion |
-| ------------------------------ | ---- | ------ | -------------- |
-| Lok et al. 2023, best length   | 0.65 | 0.91   | 0.73           |
-| ours, 1 s                      | 0.81 | 0.90   | 0.59           |
+| F1, classes of Lok et al. 2023 | walk | search | for-intake (their ingest) |
+| ------------------------------ | ---- | ------ | ------------------------- |
+| Lok et al. 2023, best length   | 0.65 | 0.91   | 0.73                      |
+| ours, 1 s                      | 0.81 | 0.90   | 0.59                      |
 
 ### Across species
 
@@ -193,7 +213,9 @@ The gull model, exp197 at its best epoch (`197_best.pth`; it has no epoch-4000
 checkpoint), on all 5080 spoonbill segments (`exps/eval_cross_species.py`).
 The last column counts the expected and the alternative class together, so
 for-search there is Pecking or TerLoco; the count per class is in
-`experiments_log.md`, Across species.
+`experiments_log.md`, Across species. Rest, alert, flight, for-handle and
+for-intake get the expected gull class, preening the alternative SitStand;
+walking less often, and for-search splits between Pecking and TerLoco.
 
 | spoonbill label      | segments    | expected gull class (alternative) | % expected, best epoch | % expected or alternative, best epoch |
 | -------------------- | ----------- | --------------------------------- | ---------------------- | ------------------------------------- |
@@ -216,7 +238,8 @@ for-search there is Pecking or TerLoco; the count per class is in
 The spoonbill models on all 4338 gull bursts, at epoch 4000, the last, mean
 (min-max) of three seeds: exp207, 210, 211 without rotation, exp206, 208, 209
 with (`exps/eval_cross_species.py`). Float and Boat have no spoonbill
-counterpart.
+counterpart. With rotation, more gull bursts get the expected spoonbill class;
+without, gull walking is mostly missed. Flight depends on the seed.
 
 | gull class     | bursts | expected spoonbill label (alternative)                                           | no rotation, % expected, epoch 4000 | no rotation, % expected or alternative, epoch 4000 | rotation, % expected, epoch 4000 | rotation, % expected or alternative, epoch 4000 |
 | -------------- | ------ | -------------------------------------------------------------------------------- | ----------------------------------- | -------------------------------------------------- | -------------------------------- | ----------------------------------------------- |
@@ -235,7 +258,8 @@ Valid accuracy %, at epoch 4000, the last, for every run here
 (`exps/eval_joint.py`); exp197 at its best epoch is in Gulls, labeled.
 Gull-only and spoonbill-only models: mean (min-max) of 3 seeds. Joint models:
 one seed, 32984, each. Sets: 18 joint classes from the ecologist's map. 23
-classes: one per label, no map.
+classes: one per label, no map. Both joint models are below the single-species
+models, 23 classes the most.
 
 | model                             | exp           | gull, 438 bursts, % at epoch 4000 | spoonbill, 505 segments, % at epoch 4000 |
 | --------------------------------- | ------------- | --------------------------------- | ---------------------------------------- |
@@ -249,14 +273,17 @@ classes: one per label, no map.
 
 At epoch 4000, the set models split the 1502 gull SitStand bursts (train and
 valid) into stand-rest, sit-alert and stand-alert: 952, 62 and 443 for exp213,
-819, 0 and 606 for exp212 (`exps/eval_joint.py`). No gull label says which is
-right.
+819, 0 and 606 for exp212 (`exps/eval_joint.py`). The ecologist says gulls do
+not have rest and alert as separate behaviours, so this split means nothing
+for gulls.
 
 Where the 23-class models give a label a class of the other species, the most
 frequent, at epoch 4000, over all segments, train and valid
-(`exps/eval_joint.py`). With
+(`exps/eval_joint.py`). With 
 rotation the species mix more: 64 of 438 gull and 80 of 505 spoonbill valid
-segments get a class of the other species, against 30 and 32 without.
+segments get a class of the other species, against 30 and 32 without. The
+pairs that mix are those of the ecologist's map: rest, alert and preening with
+SitStand, for-search with Pecking and TerLoco, fly-soar with Soar.
 
 | label                 | segments | exp214, rotation, epoch 4000                   | exp215, no rotation, epoch 4000               |
 | --------------------- | -------- | ---------------------------------------------- | --------------------------------------------- |
@@ -288,9 +315,12 @@ mean (min-max), all at epoch 4000, the last (`exps/eval_species_heads.py`).
 | heads, no rotation, token given   | 217, 219, 221 | 93.91 (93.38-94.75)        | 96.19 (95.66-96.58)          | 93.93 (93.27-94.26)             | 99.01 (99.01-99.01)               |
 | heads, no rotation, token dropped | 217, 219, 221 | 94.37 (94.06-94.75)        | 96.27 (95.89-96.80)          | 94.06 (93.86-94.26)             | 98.94 (98.81-99.01)               |
 
+Fine accuracy is within the seed range of the single-species models, with the
+species token given or dropped; coarse accuracy is close to theirs.
+
 Gull bursts read through the spoonbill head, token dropped, all 1502 SitStand
 and 337 TerLoco bursts, train and valid, at epoch 4000
-(`exps/eval_species_heads.py`). No gull label checks it.
+(`exps/eval_species_heads.py`).
 
 | exp | rotation | SitStand: stand-rest, stand-alert, sit-alert, stand-preen | TerLoco: walk, for-search |
 | --- | -------- | --------------------------------------------------------- | ------------------------- |
@@ -300,6 +330,10 @@ and 337 TerLoco bursts, train and valid, at epoch 4000
 | 217 | no       | 956, 264, 131, 126                                        | 270, 5                    |
 | 219 | no       | 980, 288, 65, 139                                         | 261, 5                    |
 | 221 | no       | 386, 904, 69, 116                                         | 194, 11                   |
+
+Without rotation, gull walking reads as spoonbill walk in all three runs. The
+split of SitStand into rest and alert changes with the seed, and the ecologist
+says gulls do not have rest and alert as separate behaviours.
 
 ## Done
 
@@ -342,7 +376,7 @@ Spoonbills:
 - **Orientation test.** Run the orientation test of `exps/eval_labeled.py` on
   the runs without rotation, to see how much robustness to the tag's mounting
   they gave up. That script must first learn `split_by` and the spoonbill names.
-- **Prey ingestion** (F1 0.59 on records, the paper 0.73). Try a shorter input
+- **for-intake** (F1 0.59 on records, the paper 0.73). Try a shorter input
   (the 2023 paper is best at 0.4 s), or train on windows that hold two
   behaviours.
 - **Class-balanced F1 without a class.** It is NaN when a class has no valid
@@ -350,17 +384,17 @@ Spoonbills:
 
 Both species, in one model:
 
-- **Check the gull rest and alert split.** Ask the ecologist whether some gull
-  SitStand bursts can be labeled rest or alert, the only way to score it. The
-  species-heads models split them differently over seeds (exp221).
 - **A third species.** Run the species-heads model with the token dropped on
   another species, such as the unlabeled crab plover bursts.
 
 Gulls:
 
-- **Recover walking under rotation.** Estimate the gravity direction per burst,
-  turn the burst so it points down, and train on the turned axes. Why: "Lengths
-  cannot restore directions" in `lesson_learned.md`.
+- **Recover walking under rotation.** Trained with rotation, the model reads
+  walking less well: walking shows in the direction of the tag (body upright,
+  swaying sideways), and rotation hides directions. Estimate the gravity
+  direction of each burst, rotate the burst so gravity points down, and train
+  on these axes. Why: "Lengths cannot restore directions" in
+  `lesson_learned.md`.
 - **Magnitude channels without rotation**, a counterpart of exp194.
 - **Revisit exp197 against the clean-label models** when a second logger, or
   more ExFlap data, can settle it.
@@ -368,8 +402,9 @@ Gulls:
 - **Label about 200 bursts of a new bird**, the only way to get a real accuracy
   there.
 - **Run the place and flicker checks on every new deployment.**
-- **The other sources of variation**: where the tag sits on the bird, wind,
-  water impact.
+- **Other things that change the signal besides behaviour**: where the tag
+  sits on the bird, wind, hitting the water. Measure how much each moves the
+  predictions.
 - **Decide the Ornitela x/y swap** for data that comes through the database
   (`docs/methods.md`, Also to know). `get_data` does not swap for now.
 
@@ -398,3 +433,5 @@ The reasons are in `lesson_learned.md`.
 - One class set for both species (exp212-215), with the ecologist's sets or 23
   classes: below the single-species models, where a fine head per species
   (exp216-221) is not. The revised set map is not needed.
+- Splitting gull SitStand into rest and alert: the ecologist says gulls do not
+  have them as separate behaviours.
