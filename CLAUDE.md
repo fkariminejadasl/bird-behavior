@@ -36,7 +36,8 @@
 ## How to write
 
 - Explain short, in chat and in the docs. Plain words, short sentences, no
-  clever phrasing. Spell out an acronym the first time (VeDBA, ODBA). If a
+  clever or journalistic phrasing: "the same accuracy, within the seed range",
+  not "costs nothing". Spell out an acronym the first time (VeDBA, ODBA). If a
   sentence needs re-reading, rewrite it. Asked what something is, give the
   definition, one real example and the counts.
 - Use the words of the Terms table in `docs/descriptions.md` (record, fix,
@@ -59,8 +60,10 @@
   the set it counts, so two numbers are never compared across them.
 - Name the metric of every score and what it was scored on: accuracy in %, or
   F1 on 0-1 (per class or pooled, plain or class-balanced), over which items
-  (segments or records) and which split. A bare 0.91 cannot be compared with a
-  paper's number. On a slide, put the metric in the table header or the line.
+  (segments or records), which split, and which checkpoint: the best epoch
+  (`<exp>_best.pth`) or the last (`<exp>_4000.pth`). A bare 0.91 cannot be
+  compared with a paper's number. In `status.md` and on a slide, put the metric
+  and the checkpoint in the table header or the line above the table.
 - Every number in a doc needs code in the repo that prints it: in `exps/`, or a
   check in `exps/recompute_doc_numbers.py`. A number whose code is gone cannot
   be rechecked: drop it, or say there is no script.
@@ -105,6 +108,7 @@ After each change:
 B=/home/fatemeh/miniconda3/envs/bird/bin
 for i in behavior exps scripts app; do echo $i; $B/black $i -l 88; $B/isort $i --profile black; $B/pyflakes $i; done
 $B/mdformat --number --exclude docs/cheatsheets/clustering.md docs/
+$B/mdformat --number --wrap 80 docs/status.md docs/lesson_learned.md docs/experiments_log.md docs/methods.md
 git diff -U0 -- 'docs/*.md' | grep '^+[^+|]' | awk 'length > 81'
 ```
 
@@ -115,14 +119,19 @@ git diff -U0 -- 'docs/*.md' | grep '^+[^+|]' | awk 'length > 81'
   rules are rewritten into broken text and rows of underscores.
 - A backslash escape added by mdformat means ambiguous markdown: use backticks,
   or reflow so that no line starts with a number and a period.
-- mdformat does not rewrap paragraphs; the last command prints added lines over
-  80 characters to rewrap (the Quick reference keeps one line per entry). An
-  edit that ends mid-line joins the rest of the old line onto it.
+- The second mdformat call rewraps every paragraph of those four files at 80
+  characters. `descriptions.md` is not rewrapped, because its Quick reference
+  keeps one line per entry: the last command prints its added lines over 80
+  characters, and a short line left in the middle of a paragraph is not caught,
+  so rewrap both by hand. An edit that ends mid-line joins the rest of the old
+  line onto it.
 - Never run mdformat on `presentation/`. A Marp slide must fit one page; Marp
   silently cuts the bottom. Keep about 12 lines of body text: a line over about
   72 visible characters counts twice, and a title over about 48 characters
-  takes two lines. Estimates only; Marp is not rendered here, so say which
-  slides to export and check.
+  takes two lines. A table row counts as about one and a half lines, two when
+  a cell wraps. Estimates only; Marp is not rendered here, so say which slides
+  to export and check. When `presentation/presentation.pdf` is newer than
+  `presentation.md`, `pdftoppm` renders its pages to see what was cut.
 
 ## Workspace
 
@@ -165,9 +174,6 @@ Update the related documents in the same change:
   the conclusion in one line, where `lesson_learned.md` gives the reasoning. A
   technical name goes in italic parentheses after the plain-language version,
   so a specialist can still place it.
-- `presentation/update.md`: the meeting updates, one slide per meeting, newest
-  first. The user writes it. Do not add to it, reorder it or fill it in; only
-  correct the wording and nothing else.
 - `presentation/README.md`: which figures the talk uses, what each shows, and
   the exact steps to remake them. No findings here, only mechanics.
 

@@ -56,7 +56,7 @@ same way on every bird**, so the standard test split cannot see any of this.
 
 ---
 
-## A turned tag: 13% accuracy, or 91% with rotation
+## Rotated tag: 13% accuracy, or 91% with rotation
 
 | test bursts, accuracy % | no augmentation | with rotation |
 |---|---|---|
@@ -70,7 +70,7 @@ by guessing. *(exp194, exp195, 438 test bursts, exps/eval_labeled.py)*
 
 ---
 
-## Rotation costs 4 points, holds 91% when turned
+## Rotation: 4 points lower, 91% on rotated tags
 
 Train on the same bursts **rotated to every possible orientation**
 *(random SO(3) rotation of the acceleration axes)*.
@@ -87,7 +87,7 @@ Worth it whenever the model will meet a tag it was not trained on.
 
 ## Three magnitude channels win back half the cost
 
-Turning the tag changes **which axis** records a movement, never **how big** it
+Rotating the tag changes **which axis** records a movement, never **how big** it
 is. So we give the model three sizes it cannot be confused about: how hard the
 bird is accelerating, how much it moves once gravity is subtracted, and how
 abruptly that changes *(rotation-invariant magnitudes)*.
@@ -95,7 +95,7 @@ abruptly that changes *(rotation-invariant magnitudes)*.
 - Costs **300 parameters**: 5,129 → 5,429
 - Accuracy **92.7% → 94.5%**; at any orientation **92.0% → 93.7%**
 - Rare behaviours recover most: class-balanced F1 **0.83 → 0.90**
-- On a new bird it changes its answer **3x less often** when the tag is turned
+- On a new bird it changes its answer **3x less often** when the tag is rotated
 
 *(exp196 → exp197; exps/eval_labeled.py, exps/eval_unlabeled.py)*
 
@@ -116,7 +116,7 @@ It does not work.
 
 ## Confidence stays at 0.74 when accuracy is 13%
 
-Turned at random, exp194's accuracy fell from 96% to 13%:
+Rotated at random, exp194's accuracy fell from 96% to 13%:
 
 - its mean confidence fell only from **0.96 to 0.74**
 - 0.74 looks like a healthy model *(exps/recompute_doc_numbers.py)*
@@ -191,8 +191,8 @@ Nine times more experiments per day, for no change in the science.
 
 ## Spoonbills: few birds per behaviour
 
-Two published datasets *(Lok et al. 2023, 2025)*: 5,080 labelled 1 s
-segments, 14 behaviours, 9 birds *(exps/eval_spoonbill.py)*
+Data counts, no model run *(Lok et al. 2023, 2025; exps/eval_spoonbill.py)*:
+5,080 labelled 1 s segments, 14 behaviours, 9 birds
 
 | group: behaviours | segments | birds | share of the top bird |
 |---|---|---|---|
@@ -272,30 +272,129 @@ rotation, mean of 3 seeds *(exps/eval_spoonbill.py)*
 
 ---
 
-## What we learned
+## Gull model on spoonbills: most behaviours match
 
-1. **A high score on your own test split can hide a total failure.** Ours could
-   not see mounting orientation at all
-2. **Confidence is not a health check.** A model can be certain and wrong
-3. **You can measure a model without labels** — count predictions that break
-   physics
-4. **Check the labels too.** Some of what we call error is bad ground truth
-5. **A cleaner dataset is not automatically a better model.** Ours scored
-   better only on the speed rule that had picked the bursts to remove
+exp197 on all 5,080 spoonbill segments *(exps/eval_cross_species.py)*
+
+| spoonbill behaviour | gull class given, % of the behaviour's segments |
+|---|---|
+| rest, alert | sit/stand 93–100 |
+| preening | sit/stand 77 |
+| flapping, soaring | flapping, soaring 98 |
+| handling, swallowing prey | pecking 100 |
+| walking | walking 67 |
+| searching for food | pecking 52, walking 27, sit/stand 19 |
+
+87% of 4,646 segments get the ecologist's first or second choice
 
 ---
 
-## What is next
+## Spoonbill models on gulls: higher with rotation
 
-1. **Test on a real second logger**, not a synthetic rotation of the first
-2. **Recover walking.** The new channels are sizes, so pecking and manoeuvring
-   won part of their score back; walking won none. Walking is read from a
-   *direction* — the body upright, the steps shaking it sideways — and a size
-   cannot carry a direction. The way in is to estimate the tag's orientation on
-   every burst *(gravity direction from the low-pass acceleration)*
-3. **Automate the sea/land and flicker checks** on every new deployment
-4. **Label ~200 bursts from a new bird**, the only way to get a real number
-5. **The other sources of variation**: where the tag sits, wind, water impact
+Spoonbill models on all 4,338 gull bursts, 3 seeds per arm, epoch 4000
+*(exp206-211, exps/eval_cross_species.py)*
+
+| | with rotation | without rotation |
+|---|---|---|
+| ecologist's class, % of 3,433 bursts | 75.5–84.7 | 65.8–67.4 |
+
+- Without rotation a walking gull reads as a standing spoonbill: 222 of
+  337 *(exp207)*. Both tilt the tag forward alike: x −0.41 and −0.38 g
+- Flapping gulls read as flapping spoonbills in 46–97% of bursts,
+  depending on the seed
+
+---
+
+## One class list for both species: lower accuracy
+
+Both species, no rotation, one seed, epoch 4000 *(exps/eval_joint.py)*
+
+- **Sets** *(exp213)*: gull sit/stand may be any spoonbill rest or alert
+- **23 classes** *(exp215)*: each behaviour of each species its own class
+
+| valid accuracy, % | gull, 438 bursts | spoonbill, 505 segments |
+|---|---|---|
+| one model per species, 3 seeds | 93.84–94.06 | 93.27–94.65 |
+| sets | 91.32 | 92.08 |
+| 23 classes | 87.90 | 87.13 |
+
+One model per species: gull exp199, 201, 202 *(rotation)*, spoonbill exp207,
+210, 211. 23 classes: the other species' behaviour counts as wrong
+
+---
+
+## Coarse-fine model with a species token
+
+- **One shared network** for gulls and spoonbills, 6,666 parameters
+  *(scripts/train_species_heads.py)*
+- **Coarse output**, the same 4 groups for both species: flying, water,
+  still on land, active on land
+- **Fine output per species**: 9 gull classes, 13 spoonbill classes
+- **Species token**: gull, spoonbill or unknown. Unknown for half of the
+  training, so the model can also run on another species
+
+---
+
+## Coarse-fine model, species token: same accuracy
+
+Valid accuracy %, epoch 4000, mean of 3 seeds, on 438 gull bursts and 505
+spoonbill segments *(exp216-221, exps/eval_species_heads.py)*. One model per
+species: gull exp199, 201, 202 *(exp197's settings)*; spoonbill exp206, 208,
+209 *(rotation)* and exp207, 210, 211 *(no rotation)*
+
+| model | gull | spoonbill |
+|---|---|---|
+| one model per species, rotation | 93.99 | 84.36 |
+| coarse-fine, rotation | 93.99 | 84.16 |
+| one model per species, no rotation | – | 94.06 |
+| coarse-fine, no rotation | 93.91 | 93.93 |
+| coarse-fine, no rotation, token unknown | 94.37 | 94.06 |
+
+---
+
+## Spoonbill output on gulls: walking carries over
+
+Gull bursts read through the spoonbill fine output, token unknown
+*(exp216-221, exps/eval_species_heads.py)*
+
+- Flying reads as flying; walking as walking in all 3 runs without
+  rotation: 194–270 of 337 walking bursts
+- Sit/stand splits into spoonbill rest and alert differently per seed: one
+  run reverses it, 386 rest and 904 alert of 1,502 *(exp221)*
+- The ecologist: gulls do not have rest and alert as separate behaviours,
+  so this split means nothing for gulls
+
+---
+
+## Two species: what we learned
+
+1. **Coarse behaviours transfer between species**: still, flying, active
+   on land *(exp197, exp206-211, exps/eval_cross_species.py)*
+2. **Spoonbill models trained with rotation**: about 10 points lower on
+   spoonbills, but they recognise gull behaviours more often, such as soaring
+   *(exp206-211, exps/eval_spoonbill.py, exps/eval_cross_species.py)*
+3. **The coarse-fine model is as accurate as separate models**
+   *(exp216-221, exps/eval_species_heads.py)*
+4. **The species token is not needed**: the signal identifies the species
+   *(exp216-221, exps/eval_species_heads.py)*
+5. **Gull walking carries over to spoonbill walking**; the rest-alert split
+   does not, and gulls have none *(exp216-221, exps/eval_species_heads.py)*
+
+---
+
+## What we learned
+
+1. **A high test score can hide a total failure**: 96.35% valid accuracy,
+   but 13.05% on the same bursts rotated at random
+   *(exp194, exps/eval_labeled.py)*
+2. **Confidence is not a health check**: mean 0.74 at 13% accuracy
+   *(exp194, exps/recompute_doc_numbers.py)*
+3. **A model can be measured without labels**: count predictions that
+   break physics *(exp194-197, exps/eval_unlabeled.py)*
+4. **Check the labels too**: 26 of 4,338 bursts contradict their own label
+   *(exps/find_label_noise.py)*
+5. **Cleaner labels improved only the rule that chose them**: speed
+   conflict *(exp199-204, exps/eval_unlabeled.py)*
 
 ---
 
