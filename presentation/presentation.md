@@ -56,7 +56,7 @@ same way on every bird**, so the standard test split cannot see any of this.
 
 ---
 
-## A turned tag: 13% accuracy, or 91% with rotation
+## Rotated tag: 13% accuracy, or 91% with rotation
 
 | test bursts, accuracy % | no augmentation | with rotation |
 |---|---|---|
@@ -70,7 +70,7 @@ by guessing. *(exp194, exp195, 438 test bursts, exps/eval_labeled.py)*
 
 ---
 
-## Rotation costs 4 points, holds 91% when turned
+## Rotation: 4 points lower, 91% on rotated tags
 
 Train on the same bursts **rotated to every possible orientation**
 *(random SO(3) rotation of the acceleration axes)*.
@@ -87,7 +87,7 @@ Worth it whenever the model will meet a tag it was not trained on.
 
 ## Three magnitude channels win back half the cost
 
-Turning the tag changes **which axis** records a movement, never **how big** it
+Rotating the tag changes **which axis** records a movement, never **how big** it
 is. So we give the model three sizes it cannot be confused about: how hard the
 bird is accelerating, how much it moves once gravity is subtracted, and how
 abruptly that changes *(rotation-invariant magnitudes)*.
@@ -95,7 +95,7 @@ abruptly that changes *(rotation-invariant magnitudes)*.
 - Costs **300 parameters**: 5,129 → 5,429
 - Accuracy **92.7% → 94.5%**; at any orientation **92.0% → 93.7%**
 - Rare behaviours recover most: class-balanced F1 **0.83 → 0.90**
-- On a new bird it changes its answer **3x less often** when the tag is turned
+- On a new bird it changes its answer **3x less often** when the tag is rotated
 
 *(exp196 → exp197; exps/eval_labeled.py, exps/eval_unlabeled.py)*
 
@@ -116,7 +116,7 @@ It does not work.
 
 ## Confidence stays at 0.74 when accuracy is 13%
 
-Turned at random, exp194's accuracy fell from 96% to 13%:
+Rotated at random, exp194's accuracy fell from 96% to 13%:
 
 - its mean confidence fell only from **0.96 to 0.74**
 - 0.74 looks like a healthy model *(exps/recompute_doc_numbers.py)*
@@ -370,11 +370,11 @@ Gull bursts read through the spoonbill fine output, token unknown
 
 1. **Coarse behaviours transfer between species**: still, flying, active
    on land *(exp197, exp206-211, exps/eval_cross_species.py)*
-2. **Rotation: about 10 points lower on spoonbill data, but more gull bursts
-   get their matching spoonbill class**
+2. **Spoonbill models trained with rotation**: about 10 points lower on
+   spoonbills, but they recognise gull behaviours more often, such as soaring
    *(exp206-211, exps/eval_spoonbill.py, exps/eval_cross_species.py)*
-3. **One shared class list lowers accuracy; a fine output per species does
-   not** *(exp212-221, exps/eval_joint.py, exps/eval_species_heads.py)*
+3. **The coarse-fine model is as accurate as separate models**
+   *(exp216-221, exps/eval_species_heads.py)*
 4. **The species token is not needed**: the signal identifies the species
    *(exp216-221, exps/eval_species_heads.py)*
 5. **Gull walking carries over to spoonbill walking**; the rest-alert split
