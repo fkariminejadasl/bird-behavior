@@ -375,18 +375,18 @@ def correct_mistakes(df, name):
 
 def remove_label_noise(df, glen=20):
     """
-    Removes bursts whose GPS speed contradicts their own label, found by
+    Removes segments whose GPS speed contradicts their own label, found by
     exps/find_label_noise.py and listed in
     /home/fatemeh/Downloads/bird/data/final/label_noise_candidates.csv.
 
     Where correct_mistakes drops a whole (device, timestamp) fix found by
-    cross-dataset disagreement, this drops a single burst of glen rows, since
-    one fix holds several bursts and only some contradict their label.
+    cross-dataset disagreement, this drops a single segment of glen rows, since
+    one fix holds several segments and only some contradict their label.
 
-    Entries are (device_id, timestamp, start index of the burst). A bird
+    Entries are (device_id, timestamp, start index of the segment). A bird
     labelled as sitting still cannot move at 13 m/s, so either the label or the
-    GPS fix is wrong; the burst is unusable either way. Note the 16 device-805
-    bursts on 2014-06-07 are one continuous window and look like a GPS fault
+    GPS fix is wrong; the segment is unusable either way. Note the 16 device-805
+    segments on 2014-06-07 are one continuous stretch and look like a GPS fault
     over that period rather than 16 separate annotation mistakes -- they are
     dropped for the same reason, not because the labels are known to be wrong.
     10: SitStand, 5:Pecking, 11:TerLoco
@@ -432,7 +432,7 @@ def remove_label_noise(df, glen=20):
             & (df[2] >= start)
             & (df[2] < start + glen)
         )
-    print(f"Label noise: dropping {drop.sum() // glen} bursts ({drop.sum()} rows)")
+    print(f"Label noise: dropping {drop.sum() // glen} segments ({drop.sum()} rows)")
     return df[~drop].reset_index(drop=True)
 
 

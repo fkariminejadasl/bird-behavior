@@ -25,14 +25,14 @@ A model small enough to run anywhere: **5,129 parameters**
 
 ![h:400](/home/fatemeh/Downloads/bird/screenshots/behavior_classes.png)
 
-Nine behaviours. 1 second, 20 samples, 3 acceleration axes + GPS speed.
-4,338 labelled bursts.
+Nine behaviours. 1 second, 20 records, 3 acceleration axes + GPS speed.
+4,338 labelled segments.
 
 ---
 
 ## What the classifier sees
 
-- Three acceleration axes and one GPS speed, 20 samples each
+- Three acceleration axes and one GPS speed, 20 records each
 - A small stack of convolutions, widened to span the whole second
   *(dilated 1-D CNN, receptive field 25)*
 - **5,129 parameters**, fewer than before, yet 96.4% vs 94.8% accuracy
@@ -58,7 +58,7 @@ same way on every bird**, so the standard test split cannot see any of this.
 
 ## Rotated tag: 13% accuracy, or 91% with rotation
 
-| test bursts, accuracy % | no augmentation | with rotation |
+| test segments, accuracy % | no augmentation | with rotation |
 |---|---|---|
 | normal | **96.4** | 92.2 |
 | x/y axes swapped *(Ornitela convention)* | 71.5 | **90.4** |
@@ -66,13 +66,13 @@ same way on every bird**, so the standard test split cannot see any of this.
 | any random orientation | 13.1 | **90.7** |
 
 Not merely wrong — **confidently** wrong. 2% is far below the 11% you would get
-by guessing. *(exp194, exp195, 438 test bursts, exps/eval_labeled.py)*
+by guessing. *(exp194, exp195, 438 test segments, exps/eval_labeled.py)*
 
 ---
 
 ## Rotation: 4 points lower, 91% on rotated tags
 
-Train on the same bursts **rotated to every possible orientation**
+Train on the same segments **rotated to every possible orientation**
 *(random SO(3) rotation of the acceleration axes)*.
 
 - Costs **4 points** of accuracy on the birds we have: 96.4% → 92.2%
@@ -106,7 +106,7 @@ abruptly that changes *(rotation-invariant magnitudes)*.
 
 ## How do we know it works on a new bird?
 
-We have millions of unlabelled bursts and no answers for any of them.
+We have millions of unlabelled segments and no answers for any of them.
 
 **The obvious idea: trust the model's confidence when it is unsure.**
 
@@ -121,11 +121,11 @@ Rotated at random, exp194's accuracy fell from 96% to 13%:
 - its mean confidence fell only from **0.96 to 0.74**
 - 0.74 looks like a healthy model *(exps/recompute_doc_numbers.py)*
 
-On 115,266 unlabelled bursts from a new bird, confidence rates the two models
+On 115,266 unlabelled segments from a new bird, confidence rates the two models
 **0.89 vs 0.91** — indistinguishable, while one makes 16x more impossible
 predictions *(exps/eval_unlabeled.py)*.
 
-Confidence is useful for **ranking** which bursts to look at, never for asking
+Confidence is useful for **ranking** which segments to look at, never for asking
 whether the model is healthy.
 
 ---
@@ -149,7 +149,7 @@ another within a fix. Everything else counts
 
 ## New bird: fewer impossible speeds and flips
 
-115,266 bursts, device 6004: exp194, 196, 197 *(exps/eval_unlabeled.py)*
+115,266 segments, device 6004: exp194, 196, 197 *(exps/eval_unlabeled.py)*
 
 | | mean confidence, 0–1 | impossible speed | impossible place | impossible flicker | rotation flip |
 |---|---|---|---|---|---|
@@ -160,7 +160,7 @@ another within a fix. Everything else counts
 
 ---
 
-## 26 of 4,338 bursts contradict their own label
+## 26 of 4,338 segments contradict their own label
 
 The same speed rule, pointed at the *labels* instead of the predictions.
 
@@ -178,7 +178,7 @@ Mentioned in `behavior/data_processing.py::remove_label_noise`.
 
 ## Rotating on the GPU: 47 to 5 minutes per run
 
-The augmentation was applied one burst at a time, in Python.
+The augmentation was applied one segment at a time, in Python.
 
 - Same result: 92.7% vs 92.2% accuracy, well inside run-to-run noise
 - The trick: rotate the whole batch at once on the GPU, and stop rebuilding the
@@ -291,16 +291,16 @@ exp197 on all 5,080 spoonbill segments *(exps/eval_cross_species.py)*
 
 ## Spoonbill models on gulls: higher with rotation
 
-Spoonbill models on all 4,338 gull bursts, 3 seeds per arm, epoch 4000
+Spoonbill models on all 4,338 gull segments, 3 seeds per arm, epoch 4000
 *(exp206-211, exps/eval_cross_species.py)*
 
 | | with rotation | without rotation |
 |---|---|---|
-| ecologist's class, % of 3,433 bursts | 75.5–84.7 | 65.8–67.4 |
+| ecologist's class, % of 3,433 segments | 75.5–84.7 | 65.8–67.4 |
 
 - Without rotation a walking gull reads as a standing spoonbill: 222 of
   337 *(exp207)*. Both tilt the tag forward alike: x −0.41 and −0.38 g
-- Flapping gulls read as flapping spoonbills in 46–97% of bursts,
+- Flapping gulls read as flapping spoonbills in 46–97% of segments,
   depending on the seed
 
 ---
@@ -312,7 +312,7 @@ Both species, no rotation, one seed, epoch 4000 *(exps/eval_joint.py)*
 - **Sets** *(exp213)*: gull sit/stand may be any spoonbill rest or alert
 - **23 classes** *(exp215)*: each behaviour of each species its own class
 
-| valid accuracy, % | gull, 438 bursts | spoonbill, 505 segments |
+| accuracy %, valid segments | gull, 438 | spoonbill, 505 |
 |---|---|---|
 | one model per species, 3 seeds | 93.84–94.06 | 93.27–94.65 |
 | sets | 91.32 | 92.08 |
@@ -337,7 +337,7 @@ One model per species: gull exp199, 201, 202 *(rotation)*, spoonbill exp207,
 
 ## Coarse-fine model, species token: same accuracy
 
-Valid accuracy %, epoch 4000, mean of 3 seeds, on 438 gull bursts and 505
+Valid accuracy %, epoch 4000, mean of 3 seeds, on 438 gull segments and 505
 spoonbill segments *(exp216-221, exps/eval_species_heads.py)*. One model per
 species: gull exp199, 201, 202 *(exp197's settings)*; spoonbill exp206, 208,
 209 *(rotation)* and exp207, 210, 211 *(no rotation)*
@@ -354,11 +354,11 @@ species: gull exp199, 201, 202 *(exp197's settings)*; spoonbill exp206, 208,
 
 ## Spoonbill output on gulls: walking carries over
 
-Gull bursts read through the spoonbill fine output, token unknown
+Gull segments read through the spoonbill fine output, token unknown
 *(exp216-221, exps/eval_species_heads.py)*
 
 - Flying reads as flying; walking as walking in all 3 runs without
-  rotation: 194–270 of 337 walking bursts
+  rotation: 194–270 of 337 walking segments
 - Sit/stand splits into spoonbill rest and alert differently per seed: one
   run reverses it, 386 rest and 904 alert of 1,502 *(exp221)*
 - The ecologist: gulls do not have rest and alert as separate behaviours,
@@ -385,13 +385,13 @@ Gull bursts read through the spoonbill fine output, token unknown
 ## What we learned
 
 1. **A high test score can hide a total failure**: 96.35% valid accuracy,
-   but 13.05% on the same bursts rotated at random
+   but 13.05% on the same segments rotated at random
    *(exp194, exps/eval_labeled.py)*
 2. **Confidence is not a health check**: mean 0.74 at 13% accuracy
    *(exp194, exps/recompute_doc_numbers.py)*
 3. **A model can be measured without labels**: count predictions that
    break physics *(exp194-197, exps/eval_unlabeled.py)*
-4. **Check the labels too**: 26 of 4,338 bursts contradict their own label
+4. **Check the labels too**: 26 of 4,338 segments contradict their own label
    *(exps/find_label_noise.py)*
 5. **Cleaner labels improved only the rule that chose them**: speed
    conflict *(exp199-204, exps/eval_unlabeled.py)*
@@ -400,7 +400,7 @@ Gull bursts read through the spoonbill fine output, token unknown
 
 ## Backup: numbers
 
-- 4,338 labelled bursts, 9 classes, 20 Hz, 90/10 split, seed 32984
+- 4,338 labelled segments, 9 classes, 20 Hz, 90/10 split, seed 32984
 - Accuracy %, valid / train: exp194 no aug 96.35 / 99.44 — memorises
 - exp196 rotation 92.69 / 91.56 — underfits, never memorises
 - exp197 + 3 invariant channels (5,429 params) 94.52 / 97.90
@@ -408,16 +408,16 @@ Gull bursts read through the spoonbill fine output, token unknown
 - F1, 196→197: walking .89→.89, pecking .68→.76, manoeuvre .67→.79
 - Class-balanced F1: 0.92 (exp194), 0.83 (exp196), 0.90 (exp197)
 - Random orientation, accuracy %: 13.1, 90.7, 93.7 (exp194, 195, 197)
-- Agreement on unlabelled bursts: exp194/196 87.5%, exp196/197 93.0%
+- Agreement on unlabelled segments: exp194/196 87.5%, exp196/197 93.0%
   *(exps/eval_labeled.py, exps/eval_unlabeled.py)*
 
 ---
 
 ## Backup: numbers
 
-- Label-noise check: 26 bursts dropped, `starts_clean.csv` 4,312 bursts
+- Label noise: 26 segments dropped, `starts_clean.csv` 4,312 segments
 - Raw vs cleaned, 3 seeds each, same split and epoch: impossible speed
-  0.10/0.15/0.13% → 0.03/0.06/0.04% of bursts, no overlap *(exp199-204)*
+  0.10/0.15/0.13% → 0.03/0.06/0.04% of segments, no overlap *(exp199-204)*
 - Everything else — accuracy, place, flicker, rotation — sits inside the seed
   spread *(exps/eval_labeled.py, exps/eval_unlabeled.py)*
 - Spoonbill, split by fix, 4,575/505 segments, accuracy % at epoch 4000:

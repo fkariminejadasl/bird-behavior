@@ -1,4 +1,4 @@
-"""Find likely mislabeled bursts in the labeled data.
+"""Find likely mislabeled segments in the labeled data.
 
 Only **GPS speed** is used. Table S1 of Shamoun-Baranes et al. 2016 ("Flap or
 soar?", supplementary `Judy_features_supp1.pdf`) defines each class by an
@@ -11,7 +11,7 @@ the ground-truth plots in `~/Downloads/bird/results/gt2_starts/all` (made by
 `exps/save_plots_gt.py`) showed they were wrong:
 
 - An ODBA rule ("Stationary means constant on all 3 axes") flagged sitting birds
-  that shifted once mid-burst. Sitting in the tail of a class's own distribution
+  that shifted once mid-segment. Sitting in the tail of a class's own distribution
   is not the same as being mislabeled.
 - A spectral rule ("Soar means no wing beat", via the height of the strongest
   FFT peak of heave) flagged smooth glides. Only the mean is removed before the
@@ -45,13 +45,13 @@ from behavior import utils as bu
 
 @dataclass
 class Rule:
-    """A speed that contradicts the burst's own label.
+    """A speed that contradicts the segment's own label.
 
-    Fires when the GPS speed of a burst labelled `label` is on the wrong side of
+    Fires when the GPS speed of a segment labelled `label` is on the wrong side of
     `threshold` m/s. `paper` quotes the Table S1 definition being contradicted;
     `plain` says it in ordinary words. `describe_thresholds` prints each
     threshold beside the speed distribution of the class it tests, so it is
-    visible that a rule fires only on bursts extreme for their own label.
+    visible that a rule fires only on segments extreme for their own label.
     """
 
     label: str
@@ -111,11 +111,11 @@ RULES = [
 ]
 # Boat is deliberately not checked. Table S1 says "constant speed (9-11 km/h)",
 # but a bird on an anchored boat is legitimately near zero, so neither a slow
-# nor a fast Boat burst is evidence of a bad label.
+# nor a fast Boat segment is evidence of a bad label.
 
 
 def load_bursts(csv, glen):
-    """Raw bursts, in the same order and count as bd.load_csv_pandas."""
+    """Raw segments, in the same order and count as bd.load_csv_pandas."""
     df = pd.read_csv(csv, header=None)
     n = len(df) // glen
     return {
@@ -133,7 +133,7 @@ def compute_features(imu, gps):
 
     ODBA (overall dynamic body acceleration) is how much the accelerometer moves
     once the constant gravity offset is removed. It is reported so a reviewer can
-    see at a glance whether a flagged burst is active or still. It is not a rule,
+    see at a glance whether a flagged segment is active or still. It is not a rule,
     for the reason in the module docstring.
     """
     return pd.DataFrame(
@@ -185,7 +185,7 @@ def main(cfg):
     feat = compute_features(bursts["imu"], bursts["gps"])
     names = np.array([bu.ind2name[v] for v in bursts["label"]])
     feat["label"] = names
-    print(f"{len(feat)} bursts from {cfg.data_file}")
+    print(f"{len(feat)} segments from {cfg.data_file}")
     print("\nEach threshold against the speed distribution of the class it tests:")
     print(describe_thresholds(feat, RULES).to_string(index=False))
 
@@ -227,10 +227,10 @@ def main(cfg):
     dest = Path(cfg.out_dir) / cfg.out_name
     dest.parent.mkdir(parents=True, exist_ok=True)
     out.to_csv(dest, index=False)
-    print(f"\n{len(out)} bursts flagged ({len(out) / len(feat):.2%})")
+    print(f"\n{len(out)} segments flagged ({len(out) / len(feat):.2%})")
     print(
         f"exp{cfg.model_exp} disagrees with {out.model_disagrees.mean():.0%} of them "
-        f"and with {base_rate:.1%} of all bursts -- compare the two before reading "
+        f"and with {base_rate:.1%} of all segments -- compare the two before reading "
         "its disagreement as corroboration"
     )
     print(

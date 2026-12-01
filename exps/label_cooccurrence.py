@@ -1,6 +1,6 @@
 """Which behaviours follow one another inside a single recording?
 
-A GPS fix holds up to ten consecutive one-second bursts. `exps/eval_unlabeled.py`
+A GPS fix holds up to ten consecutive one-second segments. `exps/eval_unlabeled.py`
 counts a prediction change between two of them as instability, but some changes
 are perfectly normal: a gull walks, pecks, walks again. Treating those as errors
 punishes a model for being right.
@@ -15,7 +15,7 @@ Two views of the same thing:
   the number the old test printed, kept so the two can be compared.
 - **transitions** -- which label directly follows which, between neighbouring
   label ranges of a fix. This is what `eval_unlabeled.py` needs, since it looks
-  at consecutive bursts.
+  at consecutive segments.
 
 Transitions are symmetrised before being written: Pecking -> TerLoco and
 TerLoco -> Pecking are the same claim about what a gull does, and with counts
@@ -147,7 +147,7 @@ def main(cfg):
 
 if __name__ == "__main__":
     config = {
-        # per-item labeled data, before slicing into bursts
+        # per-record labeled data, before slicing into segments
         "data_file": "/home/fatemeh/Downloads/bird/data/final/combined.csv",
         "out_dir": "/home/fatemeh/Downloads/bird/data/final",
         "out_name": "label_transitions.csv",

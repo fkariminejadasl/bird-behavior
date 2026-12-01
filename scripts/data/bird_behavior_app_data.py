@@ -252,7 +252,7 @@ def prepare_calibrated_app_data(data_file: Path, save_file: Path) -> None:
     ]
 
     # The nearest valid GPS row of the same device, within 2 seconds. Both sides
-    # must be sorted by time; a stable sort keeps the sample order in a burst.
+    # must be sorted by time; a stable sort keeps the record order in a burst.
     df_app = pd.merge_asof(
         sensors.sort_values("UTC_datetime", kind="stable"),
         gps.sort_values("UTC_datetime", kind="stable"),

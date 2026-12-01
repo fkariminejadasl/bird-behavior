@@ -1,20 +1,20 @@
 """How much does a model rely on GPS speed? Models on raw vs clean labels.
 
-`starts_clean.csv` drops the 26 bursts whose GPS speed contradicts their label.
-They were the only fast-but-not-flying bursts in training, so a model trained
+`starts_clean.csv` drops the 26 segments whose GPS speed contradicts their label.
+They were the only fast-but-not-flying segments in training, so a model trained
 without them might trust speed more. This measures that. The acceleration is
 never changed, only the speed, so any change in the prediction comes from
 speed alone.
 
-Four tests, on all bursts of `data_file`:
+Four tests, on all segments of `data_file`:
 
-1. **One burst, speed swept.** `sweep_burst` keeps its acceleration while its
+1. **One segment, speed swept.** `sweep_burst` keeps its acceleration while its
    speed goes through `sweep_speeds`; prints P(`sweep_class`) at each speed.
-2. **One class, slow vs fast.** Every burst of `sweep_class`, mean
+2. **One class, slow vs fast.** Every segment of `sweep_class`, mean
    P(`sweep_class`) with the speed set to 0 and to the last of `sweep_speeds`.
-3. **Speeds shuffled.** Each burst gets the speed of another burst; the share of
-   bursts whose predicted class changes, mean of `n_shuffles` shuffles.
-4. **Speed set to 0.** The share of bursts whose predicted class changes.
+3. **Speeds shuffled.** Each segment gets the speed of another segment; the share of
+   segments whose predicted class changes, mean of `n_shuffles` shuffles.
+4. **Speed set to 0.** The share of segments whose predicted class changes.
 
 A higher number in 3 and 4, or a steeper fall in 1 and 2, means the model leans
 more on speed. Compare several seeds per side: one seed pair can mislead (see
@@ -66,12 +66,12 @@ def main(cfg):
     rng = np.random.default_rng(cfg.seed)
     shuffles = [rng.permutation(len(igs)) for _ in range(cfg.n_shuffles)]
     print(
-        f"{cfg.data_file}: {len(igs)} bursts\n"
-        f"sweep burst {tuple(cfg.sweep_burst)}, speed {speed[burst]:.2f} m/s; "
-        f"{len(of_class)} bursts of class {cfg.sweep_class}\n"
+        f"{cfg.data_file}: {len(igs)} segments\n"
+        f"sweep segment {tuple(cfg.sweep_burst)}, speed {speed[burst]:.2f} m/s; "
+        f"{len(of_class)} segments of class {cfg.sweep_class}\n"
     )
 
-    sweep_column = "one burst, P at " + "/".join(f"{s:g}" for s in sweep) + " m/s"
+    sweep_column = "one segment, P at " + "/".join(f"{s:g}" for s in sweep) + " m/s"
     class_column = f"class mean P, 0 vs {sweep[-1]:g} m/s"
     rows = []
     for exp in cfg.model_exps:
@@ -128,8 +128,8 @@ if __name__ == "__main__":
         },
         "labels_to_use": [0, 1, 2, 3, 4, 5, 6, 8, 9],
         "glen": 20,
-        # An ExFlap burst at a Flap-like speed (4.99 m/s); one of the two
-        # ExFlap valid bursts that flip between runs (see experiments_log.md).
+        # An ExFlap segment at a Flap-like speed (4.99 m/s); one of the two
+        # ExFlap valid segments that flip between runs (see experiments_log.md).
         "sweep_burst": [782, "2014-05-26 10:41:11", 14],
         "sweep_class": 1,  # ExFlap
         "sweep_speeds": [0, 5, 10, 15, 20],

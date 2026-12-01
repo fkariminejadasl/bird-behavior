@@ -9,11 +9,11 @@ reasons in [lesson_learned.md](lesson_learned.md), and what each script does in
 
 - **Gulls: exp197.** `BirdModelSmallDilated` with 7 input channels (IMU x, y, z,
   GPS speed, and the magnitude channels `mag`, `dyn_mag` and `jerk_mag`: the
-  length of the acceleration, its length after the burst mean is removed, and
+  length of the acceleration, its length after the segment mean is removed, and
   its change from one record to the next; `add_magnitudes`), trained with a
   random 3D rotation of the acceleration, on `starts.csv`. Valid accuracy 94.52%
-  of 438 valid bursts (`exps/eval_labeled.py`). It stays on the raw labels, not
-  `starts_clean.csv`: see "Retraining on the cleaned labels" in
+  of 438 valid segments (`exps/eval_labeled.py`). It stays on the raw labels,
+  not `starts_clean.csv`: see "Retraining on the cleaned labels" in
   `lesson_learned.md`.
 - exp194, the same model with 4 channels and no rotation, has the highest valid
   accuracy, 96.35%, but falls to 13.05% when the tag is rotated at random
@@ -26,12 +26,10 @@ reasons in [lesson_learned.md](lesson_learned.md), and what each script does in
 
 Data and split:
 
-- **Gulls.** `starts.csv`: 4,338 bursts of 20 records (1 s), 9 classes. In the
-  gull text a burst is one model input: a segment in the Terms of
-  `descriptions.md`. Split 90/10 within each class
-  (`behavior/utils.py::stratified_split`, seed 32984): 3,900 train and 438 valid
-  bursts. exp199-204 are scored on 437: the valid bursts that `starts.csv` and
-  `starts_clean.csv` share.
+- **Gulls.** `starts.csv`: 4,338 segments of 20 records (1 s), 9 classes. Split
+  90/10 within each class (`behavior/utils.py::stratified_split`, seed 32984):
+  3,900 train and 438 valid segments. exp199-204 are scored on 437: the valid
+  segments that `starts.csv` and `starts_clean.csv` share.
 - **Spoonbills.** `spoonbill_starts.csv`: 5,080 segments of 20 records, 14
   labels. Split by fix (`split_by` fix): 4,575 train segments from 702 fixes,
   505 valid segments from 79 fixes. The same birds are in train and valid.
@@ -41,39 +39,38 @@ Data and split:
 
 Measures, all on the valid split:
 
-- **Accuracy, %**: the share of valid bursts (or segments) given the right
-  class.
-- **F1 per class, 0-1**: 2TP / (2TP + FP + FN) over the valid bursts
+- **Accuracy, %**: the share of valid segments given the right class.
+- **F1 per class, 0-1**: 2TP / (2TP + FP + FN) over the valid segments
   (`behavior/utils.py::per_class_statistics`).
 - **Class-balanced F1 per class, 0-1**: the same, after weighting the confusion
-  matrix so that every class has the same number of valid bursts, 438 / 9, about
-  49 (`per_class_statistics_balanced`). ExFlap, with 4 valid bursts, is weighted
-  12x.
+  matrix so that every class has the same number of valid segments, 438 / 9,
+  about 49 (`per_class_statistics_balanced`). ExFlap, with 4 valid segments, is
+  weighted 12x.
 - **Pooled F1**: one F1 for all classes together instead of one per class.
-  Plain, every valid burst counts once, so it equals accuracy / 100 and adds
+  Plain, every valid segment counts once, so it equals accuracy / 100 and adds
   nothing. Class-balanced, every class counts the same, so it equals the mean
   recall over the classes and shows the rare classes. It is the `Combined` row
   of the training CSVs, and `valid_F1` and `valid_F1_bal` of
   `exps/eval_labeled.py`. Checked on exp194-197: for exp197, plain 0.95 against
   94.52%, class-balanced 0.90 against a mean recall of 0.898.
 - **Accuracy at another orientation, %**: accuracy on the same 438 labeled valid
-  bursts with the accelerometer axes changed: x and y swapped, tilted 20-90
+  segments with the accelerometer axes changed: x and y swapped, tilted 20-90
   degrees, or a random 3D rotation, mean of 20 (`exps/eval_labeled.py`).
 
-Label-free checks, on the 115,266 bursts of device 6004, which has no labels
+Label-free checks, on the 115,266 segments of device 6004, which has no labels
 (`exps/eval_unlabeled.py`). Each counts predictions that contradict something
 known without the model:
 
-- **Speed conflict, % of bursts**: the class contradicts the GPS speed, by the
+- **Speed conflict, % of segments**: the class contradicts the GPS speed, by the
   Table S1 rules of `exps/find_label_noise.py`.
-- **Place conflict, % of bursts**: walking or pecking at sea, floating or on a
-  boat inland. Bursts within about 2 km of a coast are never counted; 53% of the
-  bursts can be.
-- **Unseen flip, % of pairs** of consecutive bursts in one fix: the class
+- **Place conflict, % of segments**: walking or pecking at sea, floating or on a
+  boat inland. Segments within about 2 km of a coast are never counted; 53% of
+  the segments can be.
+- **Unseen flip, % of pairs** of consecutive segments in one fix: the class
   changes to one never seen next to it in the labeled data (9 of 36 pairs are
   seen at least 3 times, `exps/label_cooccurrence.py`).
 - **Rotation flip, %**: the share of 10 random 3D rotations that change a
-  burst's class, mean over the bursts.
+  segment's class, mean over the segments.
 - **Mean confidence, 0-1**: the mean softmax probability of the predicted class.
 
 Spoonbills against the papers (`exps/eval_spoonbill.py`): F1, 0-1, per class
@@ -83,7 +80,7 @@ its own label: 602 windows, 12,040 records. How the papers score:
 `descriptions.md`, How the papers score.
 
 Across species (`exps/eval_cross_species.py`): each model on every segment of
-the other species, all 5080 spoonbill segments or all 4338 gull bursts. What
+the other species, all 5080 spoonbill segments or all 4338 gull segments. What
 counts as right comes from an ecologist's table (`descriptions.md`, Spoonbill to
 gull labels); the spoonbill models are scored with it read backwards.
 
@@ -92,7 +89,7 @@ gull labels); the spoonbill models are scored with it read backwards.
 - **% expected or alternative**: or the class it gives as the alternative.
 
 Both species in one model (`exps/eval_joint.py`): each species on the valid
-split of its own models, 438 gull bursts and 505 spoonbill segments. A joint
+split of its own models, 438 gull segments and 505 spoonbill segments. A joint
 prediction is right when it is in the set of joint classes the label can be
 (`scripts/train_joint.py`). With 23 classes, one per label, that is the label
 itself, so the right behaviour of the other species counts as wrong.
@@ -111,27 +108,27 @@ splits.
 
 ### Gulls, labeled
 
-438 valid bursts, `<exp>_best.pth` (`exps/eval_labeled.py`).
+438 valid segments, `<exp>_best.pth` (`exps/eval_labeled.py`).
 
-| exp | what changed                                                                          | accuracy % | class-balanced F1, pooled | accuracy %, x/y swapped | accuracy %, random rotation |
-| --- | ------------------------------------------------------------------------------------- | ---------- | ------------------------- | ----------------------- | --------------------------- |
-| 194 | `BirdModelSmallDilated`, receptive field the whole burst; no augmentation, 4 channels | 96.35      | 0.92                      | 71.46                   | 13.05                       |
-| 195 | + random rotation in training                                                         | 92.24      | 0.84                      | 90.41                   | 90.67                       |
-| 196 | exp195 rerun, rotation on GPU                                                         | 92.69      | 0.83                      | 93.15                   | 92.03                       |
-| 197 | exp196 + `mag`, `dyn_mag`, `jerk_mag`                                                 | 94.52      | 0.90                      | 94.52                   | 93.66                       |
+| exp | what changed                                                                            | accuracy % | class-balanced F1, pooled | accuracy %, x/y swapped | accuracy %, random rotation |
+| --- | --------------------------------------------------------------------------------------- | ---------- | ------------------------- | ----------------------- | --------------------------- |
+| 194 | `BirdModelSmallDilated`, receptive field the whole segment; no augmentation, 4 channels | 96.35      | 0.92                      | 71.46                   | 13.05                       |
+| 195 | + random rotation in training                                                           | 92.24      | 0.84                      | 90.41                   | 90.67                       |
+| 196 | exp195 rerun, rotation on GPU                                                           | 92.69      | 0.83                      | 93.15                   | 92.03                       |
+| 197 | exp196 + `mag`, `dyn_mag`, `jerk_mag`                                                   | 94.52      | 0.90                      | 94.52                   | 93.66                       |
 
-exp194's receptive field covers the whole burst, which raised accuracy over the
-older `BirdModel`, most for Pecking; the switch followed a clear wing beat read
-as Manouvre (`lesson_learned.md`, the receptive-field lesson). Without rotation
-in training (exp194), accuracy drops once the axes change: clearly with x and y
-swapped, to near chance with a random rotation. With rotation (exp195-197) it
-barely changes. The magnitude channels (exp197) win back part of the accuracy
-that rotation lowers.
+exp194's receptive field covers the whole segment, which raised accuracy over
+the older `BirdModel`, most for Pecking; the switch followed a clear wing beat
+read as Manouvre (`lesson_learned.md`, the receptive-field lesson). Without
+rotation in training (exp194), accuracy drops once the axes change: clearly with
+x and y swapped, to near chance with a random rotation. With rotation
+(exp195-197) it barely changes. The magnitude channels (exp197) win back part of
+the accuracy that rotation lowers.
 
 ### Gulls, label-free
 
-Device 6004, 115,266 bursts, `<exp>_best.pth` (`exps/eval_unlabeled.py`). exp195
-was not scored.
+Device 6004, 115,266 segments, `<exp>_best.pth` (`exps/eval_unlabeled.py`).
+exp195 was not scored.
 
 | exp | mean confidence | speed conflict % | place conflict % | unseen flip % | rotation flip % |
 | --- | --------------- | ---------------- | ---------------- | ------------- | --------------- |
@@ -146,7 +143,7 @@ not rank the models (`lesson_learned.md`).
 ### Gulls, raw against cleaned labels
 
 Three seeds a side (32984, 1234, 5678), the split held at seed 32984, read at
-epoch 4000. Accuracy on 437 valid bursts (`exps/eval_labeled.py`), the rest on
+epoch 4000. Accuracy on 437 valid segments (`exps/eval_labeled.py`), the rest on
 device 6004 (`exps/eval_unlabeled.py`). Only speed conflict separates the two:
 its ranges do not overlap.
 
@@ -157,30 +154,30 @@ its ranges do not overlap.
 
 ### Gulls, reliance on GPS speed
 
-All 4338 bursts of `starts.csv`, the acceleration kept and only the speed
-changed (`exps/speed_reliance.py`). b3 is one ExFlap burst at 4.99 m/s (782,
+All 4338 segments of `starts.csv`, the acceleration kept and only the speed
+changed (`exps/speed_reliance.py`). b3 is one ExFlap segment at 4.99 m/s (782,
 2014-05-26 10:41:11, index 14).
 
 - **b3 P(ExFlap), 0-1**: its ExFlap probability with the speed set to 0, 5, 10,
   15 and 20 m/s.
-- **ExFlap mean P, 0-1**: the mean ExFlap probability of the 38 ExFlap bursts,
+- **ExFlap mean P, 0-1**: the mean ExFlap probability of the 38 ExFlap segments,
   with the speed set to 0 and to 20 m/s.
-- **Changed, %**: bursts whose class changes when the speed changes. A burst has
-  one speed, that of its fix, on all its 20 records. Shuffled: the speeds are
-  swapped between bursts at random, so each burst gets the speed of another,
-  mean of 5 shuffles. Speed 0: every burst gets speed 0.
+- **Changed, %**: segments whose class changes when the speed changes. A segment
+  has one speed, that of its fix, on all its 20 records. Shuffled: the speeds
+  are swapped between segments at random, so each segment gets the speed of
+  another, mean of 5 shuffles. Speed 0: every segment gets speed 0.
 
-| exp | labels | checkpoint | b3 P(ExFlap), 0/5/10/15/20 m/s | ExFlap mean P, 0 vs 20 m/s | changed, shuffled, % of bursts | changed, speed 0, % of bursts |
-| --- | ------ | ---------- | ------------------------------ | -------------------------- | ------------------------------ | ----------------------------- |
-| 197 | raw    | best epoch | 0.67 0.60 0.51 0.42 0.34       | 0.79 vs 0.75               | 30.0                           | 13.7                          |
-| 199 | raw    | epoch 4000 | 0.79 0.76 0.66 0.55 0.44       | 0.85 vs 0.83               | 29.5                           | 13.2                          |
-| 201 | raw    | epoch 4000 | 0.47 0.67 0.66 0.43 0.19       | 0.81 vs 0.75               | 28.0                           | 12.4                          |
-| 202 | raw    | epoch 4000 | 0.84 0.66 0.64 0.65 0.65       | 0.86 vs 0.85               | 27.8                           | 12.0                          |
-| 200 | clean  | epoch 4000 | 0.45 0.32 0.16 0.08 0.06       | 0.83 vs 0.72               | 31.1                           | 12.9                          |
-| 203 | clean  | epoch 4000 | 0.55 0.69 0.54 0.33 0.24       | 0.84 vs 0.77               | 30.6                           | 13.0                          |
-| 204 | clean  | epoch 4000 | 0.84 0.80 0.71 0.58 0.52       | 0.87 vs 0.84               | 29.5                           | 11.5                          |
+| exp | labels | checkpoint | b3 P(ExFlap), 0/5/10/15/20 m/s | ExFlap mean P, 0 vs 20 m/s | changed, shuffled, % of segments | changed, speed 0, % of segments |
+| --- | ------ | ---------- | ------------------------------ | -------------------------- | -------------------------------- | ------------------------------- |
+| 197 | raw    | best epoch | 0.67 0.60 0.51 0.42 0.34       | 0.79 vs 0.75               | 30.0                             | 13.7                            |
+| 199 | raw    | epoch 4000 | 0.79 0.76 0.66 0.55 0.44       | 0.85 vs 0.83               | 29.5                             | 13.2                            |
+| 201 | raw    | epoch 4000 | 0.47 0.67 0.66 0.43 0.19       | 0.81 vs 0.75               | 28.0                             | 12.4                            |
+| 202 | raw    | epoch 4000 | 0.84 0.66 0.64 0.65 0.65       | 0.86 vs 0.85               | 27.8                             | 12.0                            |
+| 200 | clean  | epoch 4000 | 0.45 0.32 0.16 0.08 0.06       | 0.83 vs 0.72               | 31.1                             | 12.9                            |
+| 203 | clean  | epoch 4000 | 0.55 0.69 0.54 0.33 0.24       | 0.84 vs 0.77               | 30.6                             | 13.0                            |
+| 204 | clean  | epoch 4000 | 0.84 0.80 0.71 0.58 0.52       | 0.87 vs 0.84               | 29.5                             | 11.5                            |
 
-Models on the cleaned labels change a few more bursts when the speeds are
+Models on the cleaned labels change a few more segments when the speeds are
 shuffled; with the speed set to 0 they do not differ. The ExFlap sweep depends
 on the seed as much as on the labels.
 
@@ -239,22 +236,22 @@ walking less often, and for-search splits between Pecking and TerLoco.
 | beg                  | 434         | not in the table                  | -                      | -                                     |
 | **all scored**       | 4314 / 4646 |                                   | **75.8**               | **86.9**                              |
 
-The spoonbill models on all 4338 gull bursts, at epoch 4000, the last, mean
+The spoonbill models on all 4338 gull segments, at epoch 4000, the last, mean
 (min-max) of three seeds: exp207, 210, 211 without rotation, exp206, 208, 209
 with (`exps/eval_cross_species.py`). Float and Boat have no spoonbill
-counterpart. With rotation, more gull bursts get the expected spoonbill class;
+counterpart. With rotation, more gull segments get the expected spoonbill class;
 without, gull walking is mostly missed. Flight depends on the seed.
 
-| gull class     | bursts | expected spoonbill label (alternative)                                           | no rotation, % expected, epoch 4000 | no rotation, % expected or alternative, epoch 4000 | rotation, % expected, epoch 4000 | rotation, % expected or alternative, epoch 4000 |
-| -------------- | ------ | -------------------------------------------------------------------------------- | ----------------------------------- | -------------------------------------------------- | -------------------------------- | ----------------------------------------------- |
-| Flap           | 643    | fly-flap                                                                         | 61.1 (46.2-84.1)                    | 61.1 (46.2-84.1)                                   | 71.7 (48.8-96.7)                 | 71.7 (48.8-96.7)                                |
-| ExFlap         | 38     | fly-flap                                                                         | 55.3 (31.6-78.9)                    | 55.3 (31.6-78.9)                                   | 64.0 (60.5-65.8)                 | 64.0 (60.5-65.8)                                |
-| Soar           | 537    | fly-soar                                                                         | 43.7 (37.2-52.1)                    | 43.7 (37.2-52.1)                                   | 76.4 (75.2-77.1)                 | 76.4 (75.2-77.1)                                |
-| SitStand       | 1502   | stand-rest, sit-alert, stand-alert, drink (stand-preen, -other, -shake-feathers) | 82.1 (72.3-88.2)                    | 92.1 (85.2-95.7)                                   | 85.6 (84.6-87.1)                 | 95.2 (94.0-96.6)                                |
-| TerLoco        | 337    | walk (for-search)                                                                | 22.7 (12.5-38.9)                    | 29.1 (20.5-45.7)                                   | 2.3 (1.5-3.0)                    | 60.9 (60.5-61.1)                                |
-| Manouvre       | 151    | fly-flap                                                                         | 12.4 (9.3-15.2)                     | 12.4 (9.3-15.2)                                    | 31.8 (11.3-58.9)                 | 31.8 (11.3-58.9)                                |
-| Pecking        | 225    | for-search, for-handle, for-intake (drink)                                       | 63.6 (60.4-66.7)                    | 63.6 (60.4-66.7)                                   | 68.1 (63.1-74.2)                 | 68.1 (63.1-74.2)                                |
-| **all scored** | 3433   |                                                                                  | 61.8 (60.7-63.5)                    | 66.7 (65.8-67.4)                                   | 69.6 (65.6-74.9)                 | 79.6 (75.5-84.7)                                |
+| gull class     | segments | expected spoonbill label (alternative)                                           | no rotation, % expected, epoch 4000 | no rotation, % expected or alternative, epoch 4000 | rotation, % expected, epoch 4000 | rotation, % expected or alternative, epoch 4000 |
+| -------------- | -------- | -------------------------------------------------------------------------------- | ----------------------------------- | -------------------------------------------------- | -------------------------------- | ----------------------------------------------- |
+| Flap           | 643      | fly-flap                                                                         | 61.1 (46.2-84.1)                    | 61.1 (46.2-84.1)                                   | 71.7 (48.8-96.7)                 | 71.7 (48.8-96.7)                                |
+| ExFlap         | 38       | fly-flap                                                                         | 55.3 (31.6-78.9)                    | 55.3 (31.6-78.9)                                   | 64.0 (60.5-65.8)                 | 64.0 (60.5-65.8)                                |
+| Soar           | 537      | fly-soar                                                                         | 43.7 (37.2-52.1)                    | 43.7 (37.2-52.1)                                   | 76.4 (75.2-77.1)                 | 76.4 (75.2-77.1)                                |
+| SitStand       | 1502     | stand-rest, sit-alert, stand-alert, drink (stand-preen, -other, -shake-feathers) | 82.1 (72.3-88.2)                    | 92.1 (85.2-95.7)                                   | 85.6 (84.6-87.1)                 | 95.2 (94.0-96.6)                                |
+| TerLoco        | 337      | walk (for-search)                                                                | 22.7 (12.5-38.9)                    | 29.1 (20.5-45.7)                                   | 2.3 (1.5-3.0)                    | 60.9 (60.5-61.1)                                |
+| Manouvre       | 151      | fly-flap                                                                         | 12.4 (9.3-15.2)                     | 12.4 (9.3-15.2)                                    | 31.8 (11.3-58.9)                 | 31.8 (11.3-58.9)                                |
+| Pecking        | 225      | for-search, for-handle, for-intake (drink)                                       | 63.6 (60.4-66.7)                    | 63.6 (60.4-66.7)                                   | 68.1 (63.1-74.2)                 | 68.1 (63.1-74.2)                                |
+| **all scored** | 3433     |                                                                                  | 61.8 (60.7-63.5)                    | 66.7 (65.8-67.4)                                   | 69.6 (65.6-74.9)                 | 79.6 (75.5-84.7)                                |
 
 ### Both species in one model
 
@@ -265,17 +262,17 @@ and spoonbill-only models: mean (min-max) of 3 seeds. Joint models: one seed,
 per label, no map. Both joint models are below the single-species models, 23
 classes the most.
 
-| model                             | exp           | gull, 438 bursts, % at epoch 4000 | spoonbill, 505 segments, % at epoch 4000 |
-| --------------------------------- | ------------- | --------------------------------- | ---------------------------------------- |
-| gull-only model, rotation         | 199, 201, 202 | 93.99 (93.84-94.06)               | -                                        |
-| spoonbill-only model, rotation    | 206, 208, 209 | -                                 | 84.36 (83.96-84.55)                      |
-| spoonbill-only model, no rotation | 207, 210, 211 | -                                 | 94.06 (93.27-94.65)                      |
-| joint, sets, rotation             | 212           | 89.27                             | 84.16                                    |
-| joint, sets, no rotation          | 213           | 91.32                             | 92.08                                    |
-| joint, 23 classes, rotation       | 214           | 81.51                             | 71.68                                    |
-| joint, 23 classes, no rotation    | 215           | 87.90                             | 87.13                                    |
+| model                             | exp           | gull, 438 segments, % at epoch 4000 | spoonbill, 505 segments, % at epoch 4000 |
+| --------------------------------- | ------------- | ----------------------------------- | ---------------------------------------- |
+| gull-only model, rotation         | 199, 201, 202 | 93.99 (93.84-94.06)                 | -                                        |
+| spoonbill-only model, rotation    | 206, 208, 209 | -                                   | 84.36 (83.96-84.55)                      |
+| spoonbill-only model, no rotation | 207, 210, 211 | -                                   | 94.06 (93.27-94.65)                      |
+| joint, sets, rotation             | 212           | 89.27                               | 84.16                                    |
+| joint, sets, no rotation          | 213           | 91.32                               | 92.08                                    |
+| joint, 23 classes, rotation       | 214           | 81.51                               | 71.68                                    |
+| joint, 23 classes, no rotation    | 215           | 87.90                               | 87.13                                    |
 
-At epoch 4000, the set models split the 1502 gull SitStand bursts (train and
+At epoch 4000, the set models split the 1502 gull SitStand segments (train and
 valid) into stand-rest, sit-alert and stand-alert: 952, 62 and 443 for exp213,
 819, 0 and 606 for exp212 (`exps/eval_joint.py`). The ecologist says gulls do
 not have rest and alert as separate behaviours, so this split means nothing for
@@ -322,8 +319,8 @@ a species token (`scripts/train_species_heads.py`). Three seeds per arm, mean
 Fine accuracy is within the seed range of the single-species models, with the
 species token given or dropped; coarse accuracy is close to theirs.
 
-Gull bursts read through the spoonbill head, token dropped, all 1502 SitStand
-and 337 TerLoco bursts, train and valid, at epoch 4000
+Gull segments read through the spoonbill head, token dropped, all 1502 SitStand
+and 337 TerLoco segments, train and valid, at epoch 4000
 (`exps/eval_species_heads.py`).
 
 | exp | rotation | SitStand: stand-rest, stand-alert, sit-alert, stand-preen | TerLoco: walk, for-search |
@@ -341,19 +338,19 @@ says gulls do not have rest and alert as separate behaviours.
 
 ## Done
 
-- Labeled data: one pipeline, `starts.csv`, 4,338 bursts
+- Labeled data: one pipeline, `starts.csv`, 4,338 segments
   (`scripts/data/prepare_labeled_data.py`).
-- Unlabeled gull data: 24.6 million bursts from 186 devices, in Parquet
+- Unlabeled gull data: 24.6 million segments from 186 devices, in Parquet
   (`exps/inspect_unlabeled_data.py`).
 - `BirdModelSmallDilated` replaced `BirdModel` (exp194): its receptive field
-  covers the whole burst.
+  covers the whole segment.
 - Rotation augmentation (exp195), then batched on the GPU: 47 min to 5 min per
   run (exp196).
 - Magnitude channels (exp197), the working model.
 - Label-free checks on unlabeled data (`exps/eval_unlabeled.py`).
-- Label noise: 26 bursts whose GPS speed contradicts their label, dropped in
-  `starts_clean.csv` (4,312 bursts). Compared over 3 seeds (exp198-204), and for
-  reliance on speed (`exps/speed_reliance.py`).
+- Label noise: 26 segments whose GPS speed contradicts their label, dropped in
+  `starts_clean.csv` (4,312 segments). Compared over 3 seeds (exp198-204), and
+  for reliance on speed (`exps/speed_reliance.py`).
 - IMU calibration estimated from the data, for tags without stored values
   (`behavior/data.py::acc_calibrate`). Ornitela bursts take the nearest GPS fix.
 - Spoonbills: data counted, training file built, exp205-211, scored against the
@@ -402,8 +399,8 @@ Gulls:
 - **Revisit exp197 against the clean-label models** when a second logger, or
   more ExFlap data, can settle it.
 - **Test on a real second logger**, not a synthetic rotation of the first.
-- **Label about 200 bursts of a new bird**, the only way to get a real accuracy
-  there.
+- **Label about 200 segments of a new bird**, the only way to get a real
+  accuracy there.
 - **Run the place and flicker checks on every new deployment.**
 - **Other things that change the signal besides behaviour**: where the tag sits
   on the bird, wind, hitting the water. Measure how much each moves the

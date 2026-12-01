@@ -10,11 +10,11 @@ docs: [docs/status.md](status.md) (where the project stands, results tables),
 
 ## Data
 
-Labeled bursts: 20 samples at 20 Hz (1 s), 3 IMU axes + GPS speed. 9 classes.
+Labeled segments: 20 records at 20 Hz (1 s), 3 IMU axes + GPS speed. 9 classes.
 Optionally 7 channels: `data.py::add_magnitude_features` appends `mag`,
 `dyn_mag` and `jerk_mag`.
 
-Terms (record, fix, burst, bout, segment): Data, Terms. The gull text says burst for a segment.
+Terms (record, fix, burst, bout, segment, window), one real fix in each, and the papers' words for them: Data, Terms.
 
 | lab | name      | paper      | starts   | %    | starts_clean | %    | dropped |
 | --- | --------- | ---------- | -------- | ---- | ------------ | ---- | ------- |
@@ -35,7 +35,7 @@ Tags per study, and how `starts.csv` matches the published Movebank data: Labele
 
 - `scripts/data/prepare_labeled_data.py` — the whole labeled pipeline, ending in
   `starts.csv` then `starts_clean.csv`
-- `exps/find_label_noise.py` — the 26 dropped bursts (GPS speed contradicts the label)
+- `exps/find_label_noise.py` — the 26 dropped segments (GPS speed contradicts the label)
 - `exps/label_cooccurrence.py` — which behaviours share a fix; 10 of 36 pairs
 - `exps/inspect_unlabeled_data.py` — unlabeled data: curation and per-device distributions. Device lists: Data, Unlabeled data, Device lists
 - How the labeled data was made before `starts.csv`: Data, Previous data preparation
@@ -52,7 +52,7 @@ Tags per study, and how `starts.csv` matches the published Movebank data: Labele
 - `scripts/train_joint.py` — one model on gulls and spoonbills: 18 joint classes, each label a set of them, or 23, one per label
 - `behavior/model.py::BirdModelSpeciesHeads` — that trunk with a species token and one head per task, **6,666 params** (7 channels, heads 4, 9, 13)
 - `scripts/train_species_heads.py` — one model on both species: a coarse head, a fine head per species, a species token
-- `behavior/data_augmentation.py` — per-sample `(T, C)` and batched `Batch*` `(N, C, T)`
+- `behavior/data_augmentation.py` — per-segment `(T, C)` and batched `Batch*` `(N, C, T)`
 
 ## Eval
 
@@ -74,7 +74,7 @@ Visual:
 - `app/gps_burst_labeling_viz_app.py` — IMU trace + map + editable label
 - `exps/save_plots_gt.py` — one PNG per labeled burst, in
   `/home/fatemeh/Downloads/bird/results/gt2_starts`
-- `exps/plot_errors.py` — one PNG per valid burst a model gets wrong, in
+- `exps/plot_errors.py` — one PNG per valid segment a model gets wrong, in
   `/home/fatemeh/Downloads/bird/results/errors_exp<exp>`
 - `behavior/utils.py::plot_one` — a single burst
 - `scripts/embeddings_plot.py` — t-SNE of the learned features
@@ -83,18 +83,68 @@ Visual:
 
 ### Terms
 
-The spoonbill text uses these. The gull text is older: there a *burst* is a segment, and an *item* or *sample* is a record.
+Our words, shown on one spoonbill fix of `video_annotated_data.csv`: bird 760
+at 2014-06-08 13:13:11. Records 0-70 (71 records) are stand-alert and records
+71-199 (129 records) are walk (`exps/recompute_doc_numbers.py`,
+`terms_example`).
 
-| term    | meaning                                                         | 60 records, one label |
-| ------- | --------------------------------------------------------------- | --------------------- |
-| record  | one row: one IMU reading x, y, z, with the GPS speed of its fix | 60                    |
-| fix     | one GPS timestamp of one bird, with one position and speed      | 1                     |
-| burst   | the records measured with one fix                               | 1                     |
-| bout    | consecutive records of one fix with one label                   | 1                     |
-| segment | 20 consecutive records with one label, the model input, 1 s     | 3                     |
-| window  | 20 consecutive records from the start of a fix, any labels      | 3                     |
+| term    | meaning                                                                        | example fix |
+| ------- | ------------------------------------------------------------------------------ | ----------- |
+| record  | one IMU reading x, y, z, with the GPS speed of its fix                         | 200         |
+| fix     | one GPS timestamp of one bird, with one position and speed                     | 1           |
+| burst   | the IMU side: the records measured with one fix                                | 1, 10 s     |
+| bout    | consecutive records of one fix with one label                                  | 2           |
+| segment | 20 consecutive records, the model input, 1 s; in labeled data, inside one bout | 9           |
+| window  | 20 consecutive records from the start of a fix, any labels                     | 10          |
 
-Lok et al. 2023 (Spoonbill data) also call the model input a segment, and a burst "a sample of 20 Hz tri-axial acceleration data". In machine learning *window* often means a segment; here it means only the cut on a fixed grid that the spoonbill papers score on (Spoonbill data, How the papers score). It can hold two behaviours, a segment cannot. *Sample* is avoided: in signal processing it means one reading.
+- A fix and its burst come together: one GPS speed for all 200 records.
+- A bout is the whole burst only when the bird does one thing for the whole
+  burst. Of the 690 fixes in `video_annotated_data.csv`, 312 have one label; the
+  others have 2 to 5, so their burst splits into several bouts
+  (`exps/spoonbill_data_stats.py`, labels per fix).
+- Segments start at the first record of each bout: 0-19, 20-39, 40-59, then
+  71-90 to 171-190. Records 60-70 and 191-199 are in none.
+- Windows start at record 0. Window 60-79 holds 11 stand-alert and 9 walk
+  records; the spoonbill papers give it the most frequent label, stand-alert
+  (Spoonbill data, How the papers score).
+
+The papers' words for these units. The same word can name a different unit.
+
+| ours    | Shamoun-Baranes 2016, gulls               | Lok 2023, spoonbills                          | Eikelboom 2026                            | other papers                |
+| ------- | ----------------------------------------- | --------------------------------------------- | ----------------------------------------- | --------------------------- |
+| record  | accelerometer point                       | measurement                                   | record                                    | measurement (Brown 2013)    |
+| fix     | GPS fix                                   | GPS location                                  | —                                         | —                           |
+| burst   | not named: 1-3 s at 20 Hz after a GPS fix | a sample of 20 Hz acceleration data           | burst                                     | burst or epoch (Brown 2013) |
+| bout    | —                                         | not named: a behaviour continuously expressed | segment                                   | —                           |
+| segment | 1 s segment, labeled as a whole           | —                                             | window inside one segment                 | —                           |
+| window  | —                                         | segment, given its most frequent label        | not used: windows with two labels dropped | sliding window (Banos 2014) |
+
+- *Segment* names three units: ours and Shamoun-Baranes' hold one label, Lok's
+  can hold two (our window), and Eikelboom's is a whole bout.
+- *Sample* is avoided: it is one reading in signal processing, a burst in Lok,
+  and one model input in machine learning.
+- Lok's segments are 0.2 to 2.0 s, or of flexible length, cut where the signal
+  changes: not always 20 records. Lok says *bout* once, for a 10 s stretch of
+  measuring, not for a behaviour.
+- Shamoun-Baranes' *records* are GPS locations resampled to 5 min, not IMU
+  readings.
+
+References:
+
+- Shamoun-Baranes et al. 2016, Flap or soar? How a flight generalist responds to
+  its aerial environment, Phil. Trans. R. Soc. B 371: 20150395,
+  [10.1098/rstb.2015.0395](https://doi.org/10.1098/rstb.2015.0395). The
+  *accelerometer points* are in supplement Table S2.
+- Lok et al. 2023, Prey ingestion rates revealed by back-mounted accelerometers
+  in Eurasian spoonbills: Spoonbill data, below.
+- Eikelboom 2026, Optimal deep learning activity recognition pipeline using
+  animal bio-logging data, Methods Ecol Evol,
+  [10.1111/2041-210x.70340](https://doi.org/10.1111/2041-210x.70340).
+- Brown et al. 2013, Observing the unwatchable through acceleration logging of
+  animal behavior, Animal Biotelemetry 1: 20,
+  [10.1186/2050-3385-1-20](https://doi.org/10.1186/2050-3385-1-20).
+- Banos et al. 2014, Window size impact in human activity recognition, Sensors,
+  [PMC4029702](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4029702/).
 
 ### Unlabeled data
 
@@ -102,14 +152,14 @@ Lok et al. 2023 (Spoonbill data) also call the model input a segment, and a burs
 
 - 237 devices from 201 gulls. 15 devices have no IMU or no calibration data,
   which leaves 186 devices, one Parquet file each.
-- 24,585,627 bursts of 20 records, in
+- 24,585,627 segments of 20 records, in
   `/home/fatemeh/Downloads/bird/data/ssl/ssl20parquet`. Before the 30 m/s cut
   there were 25,543,410. The IMU is clipped to [-2, 2] g and the GPS speed
   divided by 22.3 (`docs/methods.md`, rules 7-9).
 - 4.3 GB of Parquet (3.3 GB zipped), from 35 GB of CSV (6.3 GB zipped) in 1075
   files. Downloading the IMU and GPS took 263 minutes; the GPS timestamps
   download quickly.
-- The largest device, 6210, has 1,562,699 GPS timestamps and 1,510,999 bursts.
+- The largest device, 6210, has 1,562,699 GPS timestamps and 1,510,999 segments.
 - Made in two steps. `scripts/data/get_data_gull_20.py` downloads the GPS
   timestamps, then the IMU and GPS, in CSV shards of 21,000 timestamps per
   device. `exps/inspect_unlabeled_data.py` curates the shards (the cut, the
@@ -164,7 +214,7 @@ files for training: `docs/cheatsheets/efficient_data_loading.md`.
 
 The data is a combination of several datasets annotated by different experts. Each individual dataset is in a different format: JSON, MATLAB, or CSV. Some data appears in more than one dataset. We identified some mismatches between labels, which were either removed or corrected.
 
-The data contains missing values and inconsistent label mappings. Since we have access to the database, missing items can be retrieved as needed.
+The data contains missing values and inconsistent label mappings. Since we have access to the database, missing records can be retrieved as needed.
 
 The pipeline used to prepare the final dataset is implemented in `scripts/data/prepare_labeled_data.py`. It consists of two parts: one for individual datasets and one for the combined dataset.
 
@@ -194,9 +244,9 @@ Steps:
 Steps:
 
 1. **combine**: Merge all individual datasets into one.
-2. **shift**: Group data into sets of 20 items. Assign a common label to each group or drop the group based on length and labeling rules. **starts** can be used instead. In this case, it extracts a slice of n rows from the DataFrame, starting at the first row where a valid label (0-9) appears.
-3. **drop duplicates**: Perform a sanity check to ensure there are no duplicate groups of 20 items.
-4. **remove label noise**: Drop the 26 bursts whose GPS speed contradicts their label, found by `exps/find_label_noise.py` and hard-coded in `data_processing.remove_label_noise`. Reads `starts.csv` and writes `starts_clean.csv` (4312 bursts). This runs after `make_combined_data_pipeline` and can be rerun on its own, without the database steps above.
+2. **shift**: Group data into sets of 20 records. Assign a common label to each group or drop the group based on length and labeling rules. **starts** can be used instead. In this case, it extracts a slice of n rows from the DataFrame, starting at the first row where a valid label (0-9) appears.
+3. **drop duplicates**: Perform a sanity check to ensure there are no duplicate groups of 20 records.
+4. **remove label noise**: Drop the 26 segments whose GPS speed contradicts their label, found by `exps/find_label_noise.py` and hard-coded in `data_processing.remove_label_noise`. Reads `starts.csv` and writes `starts_clean.csv` (4312 segments). This runs after `make_combined_data_pipeline` and can be rerun on its own, without the database steps above.
 
 #### These datasets are:
 
@@ -210,14 +260,14 @@ w_data: (Willem CSV)
 #### Considerations
 
 - The IMU and GPS are rounded and then saved with a precision of 1e-6.
-- It is possible to have the same IMU and GPS values. This issue is resolved by looking at three consecutive IMU and GPS items.
-- Data can start from the middle of a burst (index not divisible by 20). Since we take bursts of 20 items, there are several ways to account for that. The rules are defined in `get_rules`.
-  - Shift each item by one and take 20 elements. This can also be implemented as data augmentation.
+- It is possible to have the same IMU and GPS values. This issue is resolved by looking at three consecutive records.
+- Data can start from the middle of a burst (index not divisible by 20). Since we take segments of 20 records, there are several ways to account for that. The rules are defined in `get_rules`.
+  - Shift the start by one record and take 20 records. This can also be implemented as data augmentation.
   - Map all data to values divisible by 20. (Old version in `exps/prepare_labeled_data.py`)
-  - Other options: take the start of the signal (`slice_from_first_label`), a random part of the signal, or samples at regular intervals.
+  - Other options: take the start of the signal (`slice_from_first_label`), a random part of the signal, or segments at regular intervals.
 - j_data and m_data have extra classes. The Float_groyne and Handling_mussel classes are mapped to Float and Pecking, respectively; the other classes are removed.
 - j_data uses different IDs for the same labels (remap: s_map0).
-- j_data and s_data have 10 and 20 items per burst, respectively.
+- j_data and s_data have 10 and 20 records per burst, respectively.
 - m_data, w_data: data of different lengths.
 
 #### Counts per label at each step
@@ -231,14 +281,14 @@ j_complete: {-1: 68059, 0: 2640, 1: 240, 2: 2310, 4: 5060, 5: 4170, 6: 1310, 8: 
 m_complete: {-1: 5699, 0: 100, 4: 6587, 5: 12869, 6: 455, 9: 3327}
 w_complete: {-1: 1040, 0: 13059, 1: 847, 2: 9977, 3: 3530, 4: 11230, 5: 16100, 6: 5842, 8: 2875, 9: 2907}
 shift : {0: 161400, 1: 12040, 2: 113540, 3: 37760, 4: 168860, 5: 448760, 6: 86780, 8: 40700, 9: 92780}
-# bursts of 20 records
+# segments of 20 records
 s_index: {0: 634, 1: 38, 2: 501, 3: 176, 4: 558, 5: 894, 6: 318, 7: 25, 8: 151, 9: 210}
 shift :  {0: 8070, 1: 602, 2: 5677, 3: 1888, 4: 8443, 5: 22438, 6: 4339, 8: 2035, 9: 4639}
 ```
 
 #### Behaviour groups (old notes)
 
-Counts are `s_data` bursts.
+Counts are `s_data` segments.
 
 ```
 Flight:  0 Flap 634, 1 ExFlap 38, 2 Soar 501 (thermal soaring), 8 Manoeuvre/Mixed 151
@@ -266,7 +316,7 @@ The 19 gulls in `starts.csv` are in two studies published on Movebank and Zenodo
 - HG_TEXEL ([10.5281/zenodo.20706394](https://doi.org/10.5281/zenodo.20706394)), herring gull (*Larus argentatus*), 5 tags: 1600, 6011, 6016, 6080, 6210.
 - LBBG_TEXEL ([10.5281/zenodo.20706372](https://doi.org/10.5281/zenodo.20706372)), lesser black-backed gull (*Larus fuscus*), 14 tags: 533, 534, 537, 541, 606, 608, 754, 757, 781, 782, 798, 805, 806, 871.
 
-The values equal the published ones, up to the 1e-6 rounding. `IMU_x`, `IMU_y`, `IMU_z` are `tilt-x`, `tilt-y`, `tilt-z`, and `GPS_2D_speed` is `ground-speed`. `datetimes` is the GPS `timestamp` and the acceleration `start-timestamp`; the sample with index n is at `start-timestamp` + n × 50 ms. This was a one-off check on tag 6210 (all 2480 of its labeled samples, against the HG_TEXEL 2016 files); there is no script for it.
+The values equal the published ones, up to the 1e-6 rounding. `IMU_x`, `IMU_y`, `IMU_z` are `tilt-x`, `tilt-y`, `tilt-z`, and `GPS_2D_speed` is `ground-speed`. `datetimes` is the GPS `timestamp` and the acceleration `start-timestamp`; the record with index n is at `start-timestamp` + n × 50 ms. This was a one-off check on tag 6210 (all 2480 of its labeled records, against the HG_TEXEL 2016 files); there is no script for it.
 
 ### Spoonbill data
 
@@ -430,15 +480,15 @@ above). Kept to explain old runs and files.
 
 #### What was wrong with it
 
-- Combining items into bursts: We used the first label as the label of the burst. Now, priority labels are defined in `get_rules`.
+- Combining records into segments: We used the first label as the label of the segment. Now, priority labels are defined in `get_rules`.
 - The StandForage label was treated as Pecking. Now it is removed.
-- There was a bug in m_data. The labels were shifted if the items did not start from the beginning index. A maximum of 52 labels could have been wrong (`test_issue_previous_m_data_format`). Note that this is an upper bound. This is a minor issue.
-- Up to three items might have the same IMU and GPS speed. Previously, it was assumed that only two items could have the same values. This is a very minor issue, since only a few items had this problem. It appears during reindexing when getting the index from the database.
+- There was a bug in m_data. The labels were shifted if the records did not start from the beginning index. A maximum of 52 labels could have been wrong (`test_issue_previous_m_data_format`). Note that this is an upper bound. This is a minor issue.
+- Up to three records might have the same IMU and GPS speed. Previously, it was assumed that only two records could have the same values. This is a very minor issue, since only a few records had this problem. It appears during reindexing when getting the index from the database.
 - The algorithm used to find the closest value divisible by 20 had a minor rounding issue. In Python, rounded values are rounded to the closest even number. For example, 2.5 is rounded to 2.0 instead of 3.0.
 
 #### Old steps
 
-The previous data preparation shifted the data to the closest value divisible by 20. In the end, each data entry contained a burst of 20.
+The previous data preparation shifted the data to the closest value divisible by 20. In the end, each data entry contained a segment of 20.
 
 Data preparation is in `exps/prepare_labeled_data.py`. Here are the steps:
 
@@ -452,7 +502,7 @@ Data preparation is in `exps/prepare_labeled_data.py`. Here are the steps:
 
 > Balanced Data (`balance.csv`): For some experiments, I balanced the data by removing some rare classes and making the remaining classes have an equal number of instances based on the smallest class size. It is generated in `data.py::balance_data` by keeping {0: 'Flap', 1: 'Soar', 2: 'Float', 3: 'SitStand', 4: 'TerLoco', 5: 'Pecking'}.
 
-In total, an extra 1235 bursts (c_data - s_data) were obtained. The "Other" class is excluded.
+In total, an extra 1235 segments (c_data - s_data) were obtained. The "Other" class is excluded.
 
 ```
 s_data: 3478  (published data, set1 JSON format)
@@ -549,12 +599,12 @@ device_id, date_time,index,groun_truth label,imu_x,imu_y,imu_z,gps_m/s,label,con
 - `exps/save_plots_gt.py`: IMU plots of the labeled bursts, by device and start
   time.
 - `exps/save_plots.py`: IMU plots per label, with the model's predictions.
-- `exps/plot_errors.py`: one PNG per valid burst a model gets wrong, in
+- `exps/plot_errors.py`: one PNG per valid segment a model gets wrong, in
   `<true class>/<predicted class>,<device>,<datetime>,<start index>.png`, from
   the split and predictions of `exps/eval_labeled.py`. Prints where each class
   went.
 - `behavior/utils.py::generate_per_glen_figures_for_dt`: IMU plots of data cut
-  into bursts of 20 records, such as `shift.csv`.
+  into segments of 20 records, such as `shift.csv`.
 - `exps/imu_3d_movie.py`: a movie of IMU data.
 - `exps/figures_for_paper.py`: image grids for a paper. No docstring; read from
   the code.
@@ -575,7 +625,7 @@ device_id, date_time,index,groun_truth label,imu_x,imu_y,imu_z,gps_m/s,label,con
   - `augment`: False turns the augmentation off. Which one is the `transforms`
     object in `main()`; it sits on the train loader only.
   - `split_file`: borrow another data file's valid split, so two runs on two
-    data files are scored on the same bursts.
+    data files are scored on the same segments.
   - `split_seed`: the seed of the split alone (default `seed`), so the split
     holds while `seed` moves the training.
   - `split_by`: `fix` keeps every fix whole, in train or in valid
@@ -618,7 +668,7 @@ device_id, date_time,index,groun_truth label,imu_x,imu_y,imu_z,gps_m/s,label,con
   `scripts/batch_train_cluster.py` runs `scripts/train.py` and it for several
   experiments. `scripts/gcd_pipeline.py`: the GCD (generalized category
   discovery) pipeline, after SimGCD.
-- `scripts/classify_birds.py`: classify the bursts of given devices and time
+- `scripts/classify_birds.py`: classify the segments of given devices and time
   ranges with `BirdModel`; older, configured with `argparse`. No docstring; read
   from the code.
 - Older: `exps/cluster_behavior.py` (unsupervised clustering), `exps/exps1.py`
@@ -635,8 +685,8 @@ the rest is read from the code.
   same, reading the CSV files into memory.
 - `scripts/moment_pretrain.py`, `scripts/moment_finetune.py`: pretrain and
   fine-tune MOMENT.
-- `exps/moment_test.py`: MOMENT features of the bursts, and a classifier on
-  them. `exps/chronos2.py`: Chronos-2 features of the bursts, plotted. Neither
+- `exps/moment_test.py`: MOMENT features of the segments, and a classifier on
+  them. `exps/chronos2.py`: Chronos-2 features of the segments, plotted. Neither
   has a recorded result.
 - `exps/simGCD.py`: self-supervised training without negative pairs (DINO and
   similar).
@@ -645,8 +695,8 @@ the rest is read from the code.
 
 #### Data augmentation
 
-`behavior/data_augmentation.py`. Each transform has a per-sample form, on one
-`(T, C)` burst (T=20, C=4: IMU x, y, z and GPS speed) in
+`behavior/data_augmentation.py`. Each transform has a per-segment form, on one
+`(T, C)` segment (T=20, C=4: IMU x, y, z and GPS speed) in
 `BirdDataset.__getitem__`, and a batched form, on a channel-first `(N, C, T)`
 batch on the GPU, used by `bd.GpuBatches` and
 `scripts/batch_train_supervised.py`. Most leave the GPS channel (column 3)
@@ -705,18 +755,18 @@ What each costs or buys, and why augmentation must stay on the train data:
   `app_loss_acc.txt` and the training CSVs. Config: `model_exps`, `in_channels`
   (7 for the magnitude models), `checkpoints` (for example `<exp>_4000.pth`),
   and `split_file`, as in training. Prints markdown tables for `status.md`, with
-  the valid bursts per class.
+  the valid segments per class.
 - `exps/eval_unlabeled.py`: compares models on unlabeled data in the app format,
   with four label-free checks: speed conflict, place conflict, unseen flip and
   rotation flip (defined in `status.md`). Runs each model in `model_exps`
   itself; `in_channels` and `checkpoints` as above. Prints a table and the
   predicted class distribution, and writes a CSV of the lowest-confidence
-  bursts that fail a check, to open in the app.
+  segments that fail a check, to open in the app.
 - `exps/label_cooccurrence.py`: which behaviours follow one another inside a
   fix, from `combined.csv`: the unordered co-occurrence and the adjacent
   transitions, symmetrised. Writes `label_transitions.csv`, which
   `exps/eval_unlabeled.py` reads.
-- `exps/find_label_noise.py`: flags bursts whose GPS speed contradicts their
+- `exps/find_label_noise.py`: flags segments whose GPS speed contradicts their
   label's definition in Table S1 of the Judy supplement
   (`/home/fatemeh/Downloads/bird/papers/Judy_features_supp1.pdf`). Prints each
   rule's threshold beside the speed distribution of its class, a model's
@@ -752,16 +802,16 @@ What each costs or buys, and why augmentation must stay on the train data:
   bird, with the bouts too short for one segment. Prints only; tables in
   Spoonbill data, above.
 - `exps/speed_reliance.py`: how much a model relies on GPS speed. Keeps each
-  burst's acceleration and changes only its speed: one burst swept from 0 to 20
-  m/s, one class at 0 and at 20 m/s, all speeds shuffled between bursts, and all
-  speeds set to 0. Builds the input through `bd.BirdDataset`, as training does,
-  and loads models with `exps/eval_labeled.py`.
-- `exps/magnitude_features_prior.py`: a random forest on burst summaries in
+  segment's acceleration and changes only its speed: one segment swept from 0 to
+  20 m/s, one class at 0 and at 20 m/s, all speeds shuffled between segments,
+  and all speeds set to 0. Builds the input through `bd.BirdDataset`, as
+  training does, and loads models with `exps/eval_labeled.py`.
+- `exps/magnitude_features_prior.py`: a random forest on segment summaries in
   place of the network, to test the magnitude channels without training.
 - `exps/recompute_doc_numbers.py`: recomputes numbers the docs quote that no
   other script prints, one check each: the split shift when the data file
-  changes, GPS speed per class, the ExFlap valid bursts that flip to Flap, the
-  Ornitela GPS fixes before and after the nearest-fix rule, and the bursts and
+  changes, GPS speed per class, the ExFlap valid segments that flip to Flap, the
+  Ornitela GPS fixes before and after the nearest-fix rule, and the segments and
   rows the app files drop and clip, and exp194's confidence when the tag is
   turned. `checks` picks which to run. Prints only; the results are in its
   docstring.
@@ -787,7 +837,7 @@ What each costs or buys, and why augmentation must stay on the train data:
   stretches of a signal with unlabeled ones between them.
 - `tests/test_data_processing.py::test_issue_previous_m_data_format`: how much
   the old m_data bug matters; not much.
-- `behavior/data_processing.py::check_batches`: each burst of 20 records has
+- `behavior/data_processing.py::check_batches`: each segment of 20 records has
   consecutive indices, one value in columns 0, 1, 3 and 7, and no duplicate.
 
 ## List of Functions
@@ -799,11 +849,11 @@ What each costs or buys, and why augmentation must stay on the train data:
   appending `mag` (`||a||`), `dyn_mag` (`||a - mean_t a||`) and `jerk_mag`
   (`||a_t - a_{t-1}||`, edge-replicated at `t=0`).
 - `behavior/data.py::burst_keys`: one `(device id, datetime text, start index)`
-  per burst, in the load order of `load_csv_pandas`. Names a burst so a split
-  can be carried from one data file to another. The timestamp of
+  per segment, in the load order of `load_csv_pandas`. Names a segment so a
+  split can be carried from one data file to another. The timestamp of
   `load_csv_pandas` cannot do this: under pandas 3 it is 1000 times too small.
 - `behavior/data.py::create_balanced_data`: a balanced dataset, an equal number
-  of bursts sampled from each class.
+  of segments sampled from each class.
 - `behavior/data.py::acc_calibrate`: estimates the IMU calibration of one device
   from its raw data, `acc_g = (raw - b) / s` per axis. Translated from Eldar
   Rakhimberdiev's R code, which came by email with three options, worst to best:

@@ -2,7 +2,7 @@
 
 The species-heads models (`scripts/train_species_heads.py`) have a coarse
 head, a fine head per species and a species token. Each species keeps the
-valid split of its own models: the 438 gull bursts of exp197 and the 505
+valid split of its own models: the 438 gull segments of exp197 and the 505
 spoonbill segments of exp206-211. All runs are read at epoch 4000, the last;
 exp197 also at its best epoch, the working gull model. Baselines:
 

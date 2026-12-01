@@ -11,7 +11,7 @@ config):
 
 Each species keeps the valid split of its own models:
 
-- gull: the 438 valid bursts of exp197. Baselines: exp199, 201, 202, exp197's
+- gull: the 438 valid segments of exp197. Baselines: exp199, 201, 202, exp197's
   config at seeds 32984, 1234, 5678, at epoch 4000; and exp197 at its best
   epoch, the working model. All trained with rotation.
 - spoonbill: the 505 valid segments of exp206-211, at epoch 4000, with

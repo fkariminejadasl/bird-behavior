@@ -2,7 +2,7 @@
 
 - exp197, the gull model, on all 5080 segments of `spoonbill_starts.csv`, read
   at `197_best.pth`, its only checkpoint.
-- The spoonbill models on all 4338 bursts of `starts.csv`: exp207, 210, 211
+- The spoonbill models on all 4338 segments of `starts.csv`: exp207, 210, 211
   (no rotation) and exp206, 208, 209 (rotation), seeds 32984, 1234, 5678, read
   at `<exp>_4000.pth`.
 
@@ -17,7 +17,7 @@ activity of the gull classes, from Table S1 of the Judy supplement. The
 spoonbill models are scored with the same table read backwards: a gull class
 should get the spoonbill labels that map to it.
 
-Three scores per class, in % of its segments (gull: bursts):
+Three scores per class, in % of its segments:
 
 - expected: the prediction is a class the table expects.
 - expected or alternative: or a class it gives as the alternative.
@@ -29,7 +29,7 @@ A score is `-` where the table names no class the model has:
   class, only the alternative SitStand.
 - Float and Boat have no spoonbill counterpart (X in the table). Boat's general
   activity, Sit-Stand, has one.
-- beg is not in the table: it is shown but not scored, and a gull burst
+- beg is not in the table: it is shown but not scored, and a gull segment
   predicted as beg counts as wrong.
 - sit-rest, sit-preen and washing are in the table but have no data.
 
@@ -235,7 +235,7 @@ def main(cfg):
     sb_names = [cfg.spoonbill_names[i] for i in cfg.spoonbill_labels]
     xg, yg, igs_g = load(cfg.gull_file, cfg.gull_labels, gull_names)
     xs, ys, igs_s = load(cfg.spoonbill_file, cfg.spoonbill_labels, sb_names)
-    print(f"gull: {len(yg)} bursts, spoonbill: {len(ys)} segments, of 20 records\n")
+    print(f"gull: {len(yg)} segments, spoonbill: {len(ys)} segments, of 20 records\n")
 
     print("## Mean acceleration per class, in g, all segments\n")
     species = {"gull": (igs_g, yg, gull_names), "spoonbill": (igs_s, ys, sb_names)}
@@ -267,15 +267,15 @@ def main(cfg):
             guess = predict(cfg.save_path, f"{e}_{cfg.epoch}.pth", sb_names, xg, device)
             runs.append(hits(yg, guess, targets, gull_names))
             if e == exps[0]:
-                print(f"\n## exp{e} (spoonbill, {arm}) on gull bursts, bursts\n")
+                print(f"\n## exp{e} (spoonbill, {arm}) on gull segments, segments\n")
                 t = cross_table(yg, guess, gull_names, sb_names)
                 print(as_markdown(t, index=True))
         seeds = ", ".join(f"exp{e}" for e in exps)
         print(
-            f"\n## Spoonbill, {arm}, on gull bursts, % of bursts, "
+            f"\n## Spoonbill, {arm}, on gull segments, % of segments, "
             f"mean (min-max) of {seeds}\n"
         )
-        print(as_markdown(score_table(runs, yg, gull_names, targets, "bursts")))
+        print(as_markdown(score_table(runs, yg, gull_names, targets, "segments")))
 
 
 if __name__ == "__main__":
