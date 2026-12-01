@@ -9,11 +9,11 @@ the config).
 
 The loss is cross-entropy on a set: minus the log of the probability summed
 over the joint classes of the label's set (partial-label learning). For a set
-of one class it is the plain cross-entropy. A gull SitStand burst is right as
+of one class it is the plain cross-entropy. A gull SitStand segment is right as
 stand-rest, sit-alert, stand-alert or drink, and the model is free to choose
 among them; what it learns from the spoonbills decides which. So a set never
 holds a joint class of one species only: a gull-only SitStand class in that
-set would take every gull resting burst, and nothing would carry over.
+set would take every gull resting segment, and nothing would carry over.
 
 The map of exp212-213 (`JOINT_CLASSES`, `GULL_TO_JOINT`, `SPOONBILL_TO_JOINT`)
 follows the ecologist's table, with two choices made here:
@@ -29,7 +29,7 @@ cross-entropy. Where the model confuses a label of one species with one of the
 other, the two look alike, which is a way to find the map.
 
 Each species keeps the split of its own models, so the valid sets are those of
-exp197 (438 gull bursts, stratified, seed 32984) and exp206-211 (505 spoonbill
+exp197 (438 gull segments, stratified, seed 32984) and exp206-211 (505 spoonbill
 segments, by fix, split seed 32984). Before training, the best checkpoint of
 `check_exp` must reproduce the valid accuracy in its `app_loss_acc.txt` on the
 rebuilt split, or the script stops.

@@ -9,7 +9,7 @@ this data was first collected for self-supervised pretraining.
    imu_y, imu_z, gps_2d_speed`). `write_only_gimu_float32_norm_gps_batch` keeps
    only the four signal columns, curates them (`curate_data`: drop GPS speed
    >= 30 m/s, clip IMU to [-2, 2], divide GPS by `gps_scale = 22.3012351755624`)
-   and writes one parquet per device, each row a flat float32 `20 x 4` burst.
+   and writes one parquet per device, each row a flat float32 `20 x 4` segment.
    This is the code behind the dataset described in `docs/descriptions.md`
    ("Unlabeled data") and `docs/cheatsheets/efficient_data_loading.md`.
 

@@ -9,7 +9,7 @@ Both live in `/home/fatemeh/Downloads/bird/screenshots/`.
 
 | file | what it shows | how to remake |
 |---|---|---|
-| `behavior_classes.png` | one example burst per class, with its GPS speed | `behavior.utils.plot_one` on one burst per label; the window titles are matplotlib's, screenshotted as a 3x3 grid |
+| `behavior_classes.png` | one example segment per class, with its GPS speed | `behavior.utils.plot_one` on one segment per label; the window titles are matplotlib's, screenshotted as a 3x3 grid |
 | `gps_burst_labeling_viz_app.png` | the labelling app: IMU trace, map, editable label | screenshot of `app/gps_burst_labeling_viz_app.py` |
 
 Only `behavior_classes.png` is used in the current slides. The app screenshot is

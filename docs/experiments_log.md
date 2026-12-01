@@ -105,7 +105,7 @@ and 84.75, 91.55 and 92.67.
 ## Across species: exp197 on spoonbills, exp206-211 on gulls (no new run)
 
 `exps/eval_cross_species.py` on all 5080 spoonbill segments and all 4338 gull
-bursts. exp197 at its best epoch (`197_best.pth`), the spoonbill runs at the
+segments. exp197 at its best epoch (`197_best.pth`), the spoonbill runs at the
 last, epoch 4000. Scored by the ecologist's label map (`descriptions.md`,
 Spoonbill to gull labels). hash:71746e1 plus the new script. The percentages are
 in `status.md`, Across species; here the counts behind them.
@@ -121,7 +121,7 @@ in `status.md`, Across species; here the counts behind them.
   exp206 (rotation) 4, and 196 for-search.
 - No counterpart: Float to exp207 334 for-search and 257 beg of 729, to exp206
   408 beg. Boat to exp207 106 stand-alert of 176.
-- Flap to fly-flap swings with the seed. exp207 gives 320 of 643 Flap bursts
+- Flap to fly-flap swings with the seed. exp207 gives 320 of 643 Flap segments
   beg.
 - Next: one model on both species (`status.md`, TODO).
 
@@ -240,11 +240,11 @@ stdout in `tensorboard/205.txt`.
 
 Does a model trained on `starts_clean.csv` lean more on GPS speed? Only the
 speed is changed, the acceleration is kept. `exps/speed_reliance.py` on all 4338
-bursts of `starts.csv`. exp197 is read at its best checkpoint, the others at
+segments of `starts.csv`. exp197 is read at its best checkpoint, the others at
 `<exp>_4000.pth`. hash:f6a0c49 plus the new script. The table: `status.md`,
 Gulls, reliance on GPS speed.
 
-- The sweep of the ExFlap burst b3 depends on the seed: raw exp201 falls about
+- The sweep of the ExFlap segment b3 depends on the seed: raw exp201 falls about
   as far as clean exp203.
 - Shuffled speeds: about 2 points more for clean, ranges touching. Speed set to
   0: no difference.
@@ -259,16 +259,16 @@ Gulls, reliance on GPS speed.
 Documented in commit a71729f, 2026-10-05. `prepare_calibrated_app_data` and
 `load_calibrated_rows` now give each burst the nearest GPS fix within 2 s
 (`lesson_learned.md`, Ornitela: the nearest GPS fix). The counts below are from
-`exps/recompute_doc_numbers.py`, in bursts of 20 samples.
+`exps/recompute_doc_numbers.py`, in segments of 20 records.
 
-- On `all_devices_calibrated.csv`, 287 of 659,409 bursts (160 fixes) get another
-  fix, and 247 dropped bursts come back. For the 113 fixes whose speed changed,
-  the change has a median of 0.28 m/s and a maximum of 7.78. The IMU is
+- On `all_devices_calibrated.csv`, 287 of 659,409 segments (160 fixes) get
+  another fix, and 247 dropped segments come back. For the 113 fixes whose speed
+  changed, the change has a median of 0.28 m/s and a maximum of 7.78. The IMU is
   unchanged.
 - Rerun: `rose_data.csv`, `rose_gimu_behavior.csv` (exp125) and its
   `_1223941_1620120` slice, plus `_197`. The June files also predated the 30 m/s
   cut and the clipping in `infer_save_app_data`, so the rerun also drops 6
-  bursts at 30 m/s or faster and clips 4,621 IMU rows (counted in
+  segments at 30 m/s or faster and clips 4,621 IMU rows (counted in
   `rose_data_old.csv`).
 - The class changes of the rerun cannot be recomputed. The old full
   `rose_gimu_behavior.csv` was overwritten, and the old slice
@@ -281,9 +281,9 @@ Four new runs: exp201/exp202 are exp199 (`starts.csv`) at seeds 1234 and 5678,
 exp203/exp204 are exp200 (`starts_clean.csv`) at the same two. With exp199 and
 exp200 at seed 32984 that is **3 raw runs (199, 201, 202) against 3 clean runs
 (200, 203, 204)** — every triple below is in that order. `split_seed` is held at
-32984, so all six are scored on the same 437 bursts and the same 4 ExFlap ones,
-at epoch 4000; only the trajectory moves. hash:2e4bc39 plus the uncommitted
-changes. 4 runs, 5m each.
+32984, so all six are scored on the same 437 segments and the same 4 ExFlap
+ones, at epoch 4000; only the trajectory moves. hash:2e4bc39 plus the
+uncommitted changes. 4 runs, 5m each.
 
 Every value per run is in `status.md`, Gulls, raw against cleaned labels.
 
@@ -302,8 +302,8 @@ Every value per run is in `status.md`, Gulls, raw against cleaned labels.
 - **The mechanism is GPS speed, measured.** ExFlap runs slow (median 1.39 m/s,
   p90 8.90) and Flap fast (median 9.63, p10 4.92;
   `exps/recompute_doc_numbers.py`). b0 at 15.84 and b3 at 4.99 are the two
-  ExFlap bursts with Flap-like speeds; b1 and b2 at 0.06 m/s are never wrong in
-  any run. The 26 dropped bursts are the only fast-but-not-flying training
+  ExFlap segments with Flap-like speeds; b1 and b2 at 0.06 m/s are never wrong
+  in any run. The 26 dropped segments are the only fast-but-not-flying training
   examples there were (3.24-17.78 m/s, all SitStand/TerLoco/Pecking), so
   dropping them sharpens **fast -> Flap**. Sweeping the GPS channel with the
   accelerometer held fixed, exp200's P(ExFlap) on b3 falls far more than
@@ -318,46 +318,47 @@ Every value per run is in `status.md`, Gulls, raw against cleaned labels.
 exp198 vs exp197 mixed three things: the cleaning, a reshuffled split and a
 best-validation checkpoint from a different epoch. This pair removes the last
 two. exp199 = exp197's config on `starts.csv`. exp200 = `starts_clean.csv` with
-`split_file` pointing at `starts.csv`, so it validates on **the same bursts**.
+`split_file` pointing at `starts.csv`, so it validates on **the same segments**.
 Both keep epoch 4000 (`save_final`), and both are read there. exp197 untouched.
 hash:2e4bc39 plus the uncommitted changes. 3900/438 and 3875/437, 5m each.
 
 - **exp199 reproduces exp197**: best valid 94.52, as exp197 (at epoch 1888;
   exp197 at 1870), final 93.84, plateau 93.89. The pipeline is
   near-deterministic at one seed, so what exp200 does differently is the data.
-- The only difference between the two training sets is the **25 noise bursts**
-  exp199 keeps: 3,900 against 3,875 train bursts (`exps/eval_labeled.py`); the
+- The only difference between the two training sets is the **25 noise segments**
+  exp199 keeps: 3,900 against 3,875 train segments (`exps/eval_labeled.py`); the
   26th is in the valid split of both.
-- Labeled, epoch 4000, the same 437 bursts: 1 burst apart (`status.md`). Plain
-  F1 0.94 both, every class within 0.03 except ExFlap.
+- Labeled, epoch 4000, the same 437 segments: 1 segment apart (`status.md`).
+  Plain F1 0.94 both, every class within 0.03 except ExFlap.
 - **Orientation robustness is now level**, on both measures. Labeled SO(3)
   accuracy 93.94 vs 93.90 (`exps/eval_labeled.py`), where exp197 vs exp198 on
-  their 260 shared bursts was 95.04 vs 94.31. Unlabeled rotation flip 0.04 apart
-  (`exps/eval_unlabeled.py`, `status.md`), where exp198 was 0.28 above exp197.
-  Two different measurements from two different scripts; both gaps fall to 0.04.
+  their 260 shared segments was 95.04 vs 94.31. Unlabeled rotation flip 0.04
+  apart (`exps/eval_unlabeled.py`, `status.md`), where exp198 was 0.28 above
+  exp197. Two different measurements from two different scripts; both gaps fall
+  to 0.04.
 - Unlabeled (device 6004, values in `status.md`): mean confidence 0.95 vs 0.96,
   agree on 97.2%. exp200 is better or level on every check — place and unseen
   flip **change sign** from the exp197/exp198 reading.
-- The ExFlap bursts and the accuracy gap are followed up in exp201-204; one seed
-  each settles neither.
+- The ExFlap segments and the accuracy gap are followed up in exp201-204; one
+  seed each settles neither.
 - Conclusion: cleaning the labels is neutral to positive. The earlier
   regressions were the checkpoint, not the data.
 
 ## exp198: exp197 retrained on starts_clean.csv
 
-exp197 with `data_file=starts_clean.csv`, the 26 label-noise bursts dropped.
+exp197 with `data_file=starts_clean.csv`, the 26 label-noise segments dropped.
 Model, seed, augmentation and schedule unchanged, so it is a clean A/B on the
 data. hash:2e4bc39 plus the uncommitted config change. 3877/435 split, 5m14s,
 best epoch 1227.
 
 - val **94.02** / train 95.98 vs exp197's train 97.90 (its valid in
   `status.md`). Valid F1 0.94 plain, 0.84 balanced.
-- The two runs do not share a valid split: dropping bursts reshuffles
-  `stratified_split`, so 177 of exp197's 438 valid bursts are in exp198's train
-  set (`exps/recompute_doc_numbers.py`). Neither number above is comparable;
-  exp199/exp200 redo it properly.
-- The balanced F1 gap is 2 bursts: ExFlap 2 of 4 wrong, both called Flap, where
-  exp197 got 4 of 4. Every other class within 0.05 plain F1.
+- The two runs do not share a valid split: dropping segments reshuffles
+  `stratified_split`, so 177 of exp197's 438 valid segments are in exp198's
+  train set (`exps/recompute_doc_numbers.py`). Neither number above is
+  comparable; exp199/exp200 redo it properly.
+- The balanced F1 gap is 2 segments: ExFlap 2 of 4 wrong, both called Flap,
+  where exp197 got 4 of 4. Every other class within 0.05 plain F1.
 - Unlabeled (device 6004, `exps/eval_unlabeled.py`; exp197 in `status.md`):
   speed conflict **0.03%**, place 1.16, unseen flip 4.82, rotation flip 2.00.
   Agree with exp197 on 96.8%.
@@ -387,7 +388,7 @@ clean A/B on the features. hash:202bf6f plus the uncommitted 7-channel change.
   93.95 (93.61–94.29).
 - Orientation: random rotation in `status.md`; 70° pitch 93.61 vs 91.55.
 - Per-class valid F1: Manouvre +0.12, Pecking +0.08, Boat +0.06, TerLoco +0.00.
-  ExFlap +0.14 is 4 bursts, ignore.
+  ExFlap +0.14 is 4 segments, ignore.
 - Unlabeled (device 6004, `status.md`): better on rotation flip, unseen flip and
   place, slightly worse on speed conflict. Agree on 93.0%.
 - Where the three weak classes go wrong (`exps/plot_errors.py`, 15 plots in
@@ -399,7 +400,7 @@ clean A/B on the features. hash:202bf6f plus the uncommitted 7-channel change.
 ## exp196: exp195 repeated through the batched GPU path
 
 Same model, data, seed and split as exp195; only the augmentation wiring differs
-(`bd.GpuBatches` + `bau.BatchRandomRotation3D` instead of the per-sample
+(`bd.GpuBatches` + `bau.BatchRandomRotation3D` instead of the per-segment
 transform in `BirdDataset`). hash:520efd0. **5m03s against exp195's 47m31s,
 9.4x.**
 
@@ -407,8 +408,8 @@ transform in `BirdDataset`). hash:520efd0. **5m03s against exp195's 47m31s,
   Plateau 92.24–92.47 over the last 500 epochs (exp195: ~91.1), final epoch
   92.24.
 - Valid F1 within ±0.01 of exp195 on 7 of 9 classes. The two that move are the
-  smallest: TerLoco +0.10 (34 valid bursts) and Manouvre -0.14 (16 bursts, so
-  1–2 samples). Class-balanced valid F1 down 0.01 (`status.md`).
+  smallest: TerLoco +0.10 (34 valid segments) and Manouvre -0.14 (16 segments,
+  so 1–2 segments changed). Class-balanced valid F1 down 0.01 (`status.md`).
 - Orientation robustness holds (`status.md`); the spread over the 20 random
   rotations is smaller, std 0.47 against 1.00.
 - **Conclusion: same result, within the seed noise this dataset already shows.**
@@ -515,7 +516,7 @@ exp144–179 drop 2 (7-class, 36 models); exp180–184 and exp185–189 drop 1 o
 
 - exp76: repeat exp45 from CSV -> 93.1 (hash:04ebe52); different data slice,
   hence lower.
-- exp77: 10-point bursts instead of 20 (Nx20x4 -> 2Nx10x4) -> 90.37
+- exp77: 10-record segments instead of 20 (Nx20x4 -> 2Nx10x4) -> 90.37
   (hash:26e2482), lower.
 - exp78: more data (as exp45, no Other; 3928+437 vs exp45 3132+348) -> 94.3
   (hash:70d23b7). ~25% more data, no improvement.

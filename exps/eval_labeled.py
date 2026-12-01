@@ -9,11 +9,11 @@ Three questions, three tables:
 1. **How accurate?** accuracy, average precision and loss on train and valid,
    plus valid F1 plain and class-balanced. AP and loss match `app_loss_acc.txt`.
    The plain and balanced numbers can disagree in sign on a rare class -- with 16
-   Manouvre and 4 ExFlap bursts in the valid split, one sample moves an F1 by
+   Manouvre and 4 ExFlap segments in the valid split, one segment moves an F1 by
    0.06 -- so both are always shown.
 2. **Which classes pay?** per-class valid F1 side by side, flagging any class
    that moves by `flag_delta` between models.
-3. **Does it survive a different tag?** the same valid bursts with the
+3. **Does it survive a different tag?** the same valid segments with the
    accelerometer frame perturbed. The labeled split is one logger type mounted
    much the same way on every bird, so plain accuracy cannot see this at all.
 
@@ -24,7 +24,7 @@ recomputes from the checkpoints rather than reading those files, so it works for
 any model and any perturbation. It replaces the former
 `compare_per_class_metrics.py` and `eval_rotation_robustness.py`.
 
-Two runs compare only on bursts both held out, at the same epoch. `split_file`
+Two runs compare only on segments both held out, at the same epoch. `split_file`
 rebuilds the valid split a run borrowed from another data file, and
 `checkpoints` picks a fixed-epoch checkpoint; both mirror
 `scripts/batch_train_supervised.py`. Train accuracy stays each run's own and
@@ -78,7 +78,7 @@ def burst_keys(cfg, data_file):
 
 
 def valid_keys(cfg, data_file, device):
-    """The bursts another data file holds out, as keys of `burst_keys`."""
+    """The segments another data file holds out, as keys of `burst_keys`."""
     keys = burst_keys(cfg, data_file)
     _, ldts = bd.load_csv_pandas(data_file, cfg.labels_to_use, glen=cfg.glen)
     ldts = torch.tensor(ldts, device=device)
@@ -93,7 +93,7 @@ def build_splits(cfg, device, in_channels=4):
 
     The label tensor must be on `device` before `stratified_split`: it seeds a
     `torch.Generator(device=...)`, so a CPU tensor gives a different split and
-    silently mixes training bursts into the validation set.
+    silently mixes training segments into the validation set.
 
     `in_channels=7` appends the magnitude channels of `bd.add_magnitude_features`,
     for a model trained with `add_magnitudes`. The split itself does not change.
@@ -240,7 +240,7 @@ def robustness_table(cfg, splits_by_ch, models, device):
 
     `apply_rot` touches channels 0..2, which is the whole perturbation for a
     7-channel model too: mag, dyn_mag and jerk_mag are norms of acceleration and
-    so are unchanged by any rotation shared across the burst. Recomputing them
+    so are unchanged by any rotation shared across the segment. Recomputing them
     from the rotated acc would give the same numbers back.
     """
     perturbations = [("clean", None), ("xy_swap", swap_xy(device))]
@@ -290,7 +290,7 @@ def as_markdown(df, index=False):
 
 def main(cfg):
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
-    # One split per input width in use; the bursts and their order are the same,
+    # One split per input width in use; the segments and their order are the same,
     # only the channel count differs.
     splits_by_ch = {
         c: build_splits(cfg, device, c)
@@ -301,7 +301,7 @@ def main(cfg):
     models = {exp: load_model(cfg, exp, device) for exp in cfg.model_exps}
     n_train, n_valid = len(splits["train"][1]), len(splits["valid"][1])
     print(
-        f"{cfg.data_file}\n{n_train} train / {n_valid} valid bursts, "
+        f"{cfg.data_file}\n{n_train} train / {n_valid} valid segments, "
         f"{len(names)} classes, seed {cfg.seed}\n"
         f"input channels: "
         + ", ".join(f"exp{e} {channels_of(cfg, e)}" for e in cfg.model_exps)
@@ -326,10 +326,10 @@ def main(cfg):
     print("\n## Orientation robustness (valid split, accelerometer frame perturbed)\n")
     print(as_markdown(robustness_table(cfg, splits_by_ch, models, device)))
 
-    # valid bursts per class, so a per-class swing can be read for what it is
+    # valid segments per class, so a per-class swing can be read for what it is
     counts = pd.Series(splits["valid"][1].cpu().numpy()).value_counts().sort_index()
     print(
-        "\nvalid bursts per class: "
+        "\nvalid segments per class: "
         + ", ".join(f"{names[i]} {c}" for i, c in counts.items())
     )
 

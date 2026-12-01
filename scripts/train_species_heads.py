@@ -22,7 +22,7 @@ The coarse groups follow the cross-species tests (`docs/status.md`, Across
 species and Both species in one model): walking and feeding are one group,
 because gull Pecking and spoonbill for-search mix in every test. drink is left
 out (7 segments, none in valid), after the split, so both valid sets stay
-those of the single-species models: 438 gull bursts as exp197, 505 spoonbill
+those of the single-species models: 438 gull segments as exp197, 505 spoonbill
 segments as exp206-211. Before training, the best checkpoints of exp197 and
 exp207 must reproduce their valid accuracy on the rebuilt split
 (`scripts/train_joint.py::load_species`).

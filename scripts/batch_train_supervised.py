@@ -47,17 +47,17 @@ def build_config(base_config, overrides=None):
 
 
 def split_from_file(cfg, device):
-    """Take the valid split from `cfg.split_file`, matched burst by burst.
+    """Take the valid split from `cfg.split_file`, matched segment by segment.
 
     For an A/B where only the *data* changed. `stratified_split` walks the
     classes with one generator, so any change in a class count reshuffles every
-    class after it and the two runs end up validating on different bursts (see
+    class after it and the two runs end up validating on different segments (see
     docs/lesson_learned.md). Pointing the second run at the split of the first
     pins the valid set, and the only difference left is the rows the two files
     differ by.
 
-    Valid = the bursts of `cfg.data_file` that `cfg.split_file` holds out.
-    Train = every other burst of `cfg.data_file`, so bursts `split_file` does
+    Valid = the segments of `cfg.data_file` that `cfg.split_file` holds out.
+    Train = every other segment of `cfg.data_file`, so segments `split_file` does
     not contain are trained on.
     """
     keys = bd.burst_keys(cfg.data_file, cfg.labels_to_use, glen=20)

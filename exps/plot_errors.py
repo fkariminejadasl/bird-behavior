@@ -1,18 +1,18 @@
-"""Plot the valid bursts one model gets wrong, one PNG per burst.
+"""Plot the valid segments one model gets wrong, one PNG per segment.
 
-`exps/eval_labeled.py` says *how much* a class costs; this says *which bursts*,
+`exps/eval_labeled.py` says *how much* a class costs; this says *which segments*,
 so they can be looked at. Written for exp197, whose three weakest classes are
 TerLoco (walking), Pecking and Manouvre.
 
 Imports the split, the checkpoint loader and the prediction step from
-`exps/eval_labeled.py`, so a burst plotted here is exactly one that the F1 table
+`exps/eval_labeled.py`, so a segment plotted here is exactly one that the F1 table
 there counts as wrong.
 
-Only bursts whose *true* label is one of `classes` are plotted. The summary
-table also counts the other direction, bursts of another class predicted as one
+Only segments whose *true* label is one of `classes` are plotted. The summary
+table also counts the other direction, segments of another class predicted as one
 of these three, because F1 pays for both.
 
-One PNG per wrong burst, from `behavior/utils.py::plot_one` (acc x red, y blue,
+One PNG per wrong segment, from `behavior/utils.py::plot_one` (acc x red, y blue,
 z green), under `<save_path>/errors_exp<exp>/<true class>/`, named
 `<predicted class>,<device>,<datetime>,<start index>.png` in the style of
 `/home/fatemeh/Downloads/bird/results/gt2_starts`.
@@ -45,10 +45,10 @@ from find_label_noise import load_bursts  # noqa: E402
 
 
 def valid_bursts(cfg, device):
-    """Unnormalized valid bursts, with the device, datetime and start index.
+    """Unnormalized valid segments, with the device, datetime and start index.
 
     Repeats the seeded split of `eval_labeled.build_splits`, which returns model
-    input but not burst identity. `stratified_split` depends only on the labels
+    input but not segment identity. `stratified_split` depends only on the labels
     and the seed, so row i here is row i there; `main` asserts it.
 
     The datetime comes from `find_label_noise.load_bursts`, which reads the CSV
@@ -66,8 +66,8 @@ def valid_bursts(cfg, device):
     valid = valid.cpu().numpy()
     # load_bursts does not filter rows, so check it lines up before indexing.
     labels = np.asarray(cfg.labels_to_use)[ldts[:, 0]]
-    assert len(bursts["label"]) == len(ldts), "burst counts differ"
-    assert (bursts["label"] == labels).all(), "burst order differs"
+    assert len(bursts["label"]) == len(ldts), "segment counts differ"
+    assert (bursts["label"] == labels).all(), "segment order differs"
     ids = pd.DataFrame(
         {k: bursts[k][valid] for k in ("device_id", "datetime", "start_index")}
     )
@@ -76,7 +76,7 @@ def valid_bursts(cfg, device):
 
 
 def summary_table(true, pred, names, class_ids):
-    """Per class: how many valid bursts, how many wrong, and where they went."""
+    """Per class: how many valid segments, how many wrong, and where they went."""
     rows = []
     for c in class_ids:
         missed = pred[true == c]
@@ -130,7 +130,7 @@ def main(cfg):
 
     print(
         f"exp{cfg.exp}, {channels_of(cfg, cfg.exp)} channels, {len(true)} valid "
-        f"bursts, accuracy {(pred == true).mean() * 100:.2f}\n"
+        f"segments, accuracy {(pred == true).mean() * 100:.2f}\n"
         f"{len(wrong)} plots in {save_path}\n"
     )
     print(as_markdown(summary_table(true, pred, names, class_ids)))

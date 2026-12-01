@@ -1,6 +1,6 @@
 """Every number quoted for exp197 in docs/lesson_learned.md, without training.
 
-A random forest on burst-level summaries stands in for the CNN: it shares the
+A random forest on segment-level summaries stands in for the CNN: it shares the
 relevant weakness (it cannot form sqrt(x^2+y^2+z^2) from per-axis statistics),
 runs in seconds, and answers whether the three magnitude channels carry anything
 once the accelerometer frame is scrambled.
@@ -23,7 +23,7 @@ SEED, N_REP = 32984, 5
 
 
 def rotate(igs, rng):
-    """Random SO(3) per burst, acc channels only (as BatchRandomRotation3D)."""
+    """Random SO(3) per segment, acc channels only (as BatchRandomRotation3D)."""
     q = rng.normal(size=(len(igs), 4))
     q /= np.linalg.norm(q, axis=1, keepdims=True)
     w, i, j, k = q.T
@@ -63,7 +63,7 @@ y = ldts[:, 0]
 present = sorted(set(y))
 names = [bu.ind2name[LABELS[i]] for i in present]
 extra = derived(igs)
-print(f"{len(igs)} bursts from {DATA}\n")
+print(f"{len(igs)} segments from {DATA}\n")
 
 # --- 1. rotation invariance --------------------------------------------------
 rng = np.random.default_rng(SEED)
@@ -75,7 +75,7 @@ for cast in (np.float64, np.float32):
     print(f"  {cast.__name__:>8}: " + "  ".join(f"{v:.2e}" for v in per))
 
 # --- 2. per-class distributions ---------------------------------------------
-print("\nPer-class burst means (g; jerk per 1/20 s step)")
+print("\nPer-class segment means (g; jerk per 1/20 s step)")
 print(f"{'class':>9} {'n':>5} {'mag':>7} {'dyn_mag':>8} {'jerk_mag':>9} {'gps m/s':>8}")
 for i, name in zip(present, names):
     m = y == i
@@ -85,7 +85,7 @@ for i, name in zip(present, names):
         f"{igs[m, :, 3].mean():>8.2f}"
     )
 
-print("\nCorrelation of the three channels' burst means:")
+print("\nCorrelation of the three channels' segment means:")
 print(np.corrcoef(extra.mean(1).T).round(3))
 
 # --- 3. discriminability proxy, clean vs rotated frame -----------------------
@@ -127,7 +127,9 @@ for rep in range(N_REP):
                     f1_score(y[va], clf.predict(feats(b)), average=None, labels=present)
                 )
 
-print(f"\nRandom forest on burst summaries, {N_REP} draws, valid acc % (mean +/- std)")
+print(
+    f"\nRandom forest on segment summaries, {N_REP} draws, valid acc % (mean +/- std)"
+)
 print(f"{'features':>22} {'clean':>14} {'rotated':>14}")
 for _, tag in variants:
     c, r = np.array(acc[tag]["clean"]), np.array(acc[tag]["rot"])

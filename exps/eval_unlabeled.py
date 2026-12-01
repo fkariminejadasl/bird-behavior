@@ -3,7 +3,7 @@
 Softmax confidence cannot answer "is this model healthy on a new bird". On
 device 6004, exp194 and exp196 differ by 0.02 in mean confidence, while exp194
 has 16 times more speed conflicts (docs/lesson_learned.md, Measuring). At most,
-confidence ranks which bursts to look at.
+confidence ranks which segments to look at.
 
 These four checks need no labels. Each counts predictions that contradict
 something we know independently of the model, so the rate is a real error rate,
@@ -14,16 +14,16 @@ not a proxy:
    still cannot be moving at 13 m/s).
 2. **place_conflict** -- the predicted class contradicts the location: walking or
    pecking out at sea, floating or on a boat well inland. Uses `global_land_mask`
-   (1/100 deg, ~1.1 km), so bursts within `coast_margin_deg` of a coastline are
+   (1/100 deg, ~1.1 km), so segments within `coast_margin_deg` of a coastline are
    excluded rather than flagged; a gull on a beach or pier is genuinely ambiguous
    at that resolution.
-3. **unseen_flip** -- consecutive bursts inside one (device, datetime) fix are
+3. **unseen_flip** -- consecutive segments inside one (device, datetime) fix are
    one second apart. A gull does walk, peck and walk again in that time, so a
    plain change count punishes a model for being right; only a transition never
    seen between labeled behaviours counts. The seen set comes from
    `exps/label_cooccurrence.py`, which finds 10 of 36 possible pairs. Reported
    beside `any_flip`, the raw change rate, so the two can be compared.
-4. **rotation_flip** -- the same burst re-predicted under random SO(3) rotations.
+4. **rotation_flip** -- the same segment re-predicted under random SO(3) rotations.
    A model that changes its mind when the logger is mounted differently is
    unreliable on any logger it was not trained on.
 
@@ -32,7 +32,7 @@ Input is the app CSV format written by `scripts/data/bird_behavior_app_data.py`:
 lat, lon[, altitude]`. Columns 8-9 hold whichever model produced the file; they
 are ignored, since every model listed in `model_exps` is run here directly.
 
-Writes a per-burst triage CSV, worst first, ready to open in the app.
+Writes a per-segment triage CSV, worst first, ready to open in the app.
 
   /home/fatemeh/miniconda3/envs/bird/bin/python exps/eval_unlabeled.py
 """
@@ -60,7 +60,7 @@ AT_SEA = {"Float", "Boat"}
 
 
 def load_app_csv(path, glen):
-    """Bursts of glen rows from the app CSV format."""
+    """Segments of glen rows from the app CSV format."""
     df = pd.read_csv(path, header=None)
     n = len(df) // glen
     first = lambda col: df[col].values.reshape(n, glen)[:, 0]  # noqa: E731
@@ -81,7 +81,7 @@ def channels_of(cfg, exp):
 
 
 def predict(bursts, exp, cfg, device):
-    """Run one checkpoint over every burst; return predicted names and confidence."""
+    """Run one checkpoint over every segment; return predicted names and confidence."""
     imu, gps = bursts["imu"], bursts["gps"]
     data = np.concatenate([imu, gps[:, None, None].repeat(imu.shape[1], 1)], axis=2)
     data[:, :, :3] = np.clip(data[:, :, :3], -2.0, 2.0)
@@ -118,7 +118,7 @@ def rotation_flip_rate(x, model, names, cfg, device):
 
     Only channels 0..2 are rotated, which is the whole perturbation for a
     7-channel model as well: mag, dyn_mag and jerk_mag are norms of
-    acceleration, so a rotation shared across the burst leaves them unchanged.
+    acceleration, so a rotation shared across the segment leaves them unchanged.
     """
     name2col = {bu.ind2name[lab]: col for col, lab in enumerate(cfg.labels_to_use)}
     base = torch.tensor([name2col[n] for n in names], device=device)
@@ -150,7 +150,7 @@ def speed_conflict(names, gps):
 def place_conflict(names, lat, lon, margin):
     """Predicted class contradicts land/sea, ignoring the coastal strip."""
     is_land = globe.is_land(lat, lon)
-    # A burst is "clearly" inland/offshore only if the mask agrees at +-margin.
+    # A segment is "clearly" inland/offshore only if the mask agrees at +-margin.
     clear = np.ones(len(lat), dtype=bool)
     for dlat in (-margin, 0, margin):
         for dlon in (-margin, 0, margin):
@@ -178,7 +178,7 @@ def load_seen_transitions(path, min_count):
 
 
 def time_flip(bursts, names, seen):
-    """Prediction changes between consecutive bursts of one fix.
+    """Prediction changes between consecutive segments of one fix.
 
     Returns the changes that are *unseen* in the labeled data, and the total.
     A gull really does walk, peck and walk again inside ten seconds, so a plain
@@ -210,7 +210,7 @@ def main(cfg):
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     bursts = load_app_csv(cfg.data_file, cfg.glen)
     n = len(bursts["gps"])
-    print(f"{n:,} bursts from {cfg.data_file}\n")
+    print(f"{n:,} segments from {cfg.data_file}\n")
 
     seen = load_seen_transitions(cfg.transitions_file, cfg.min_transition_count)
     print(
@@ -249,13 +249,13 @@ def main(cfg):
 
     print(
         f"\nplace_conflict is measured on the "
-        f"{100 * clear.mean():.0f}% of bursts that are clearly inland or "
+        f"{100 * clear.mean():.0f}% of segments that are clearly inland or "
         f"offshore; the coastal strip is excluded."
     )
 
     a, b = cfg.model_exps[0], cfg.model_exps[1]
     agree = (per_model[a]["names"] == per_model[b]["names"]).mean()
-    print(f"exp{a} and exp{b} agree on {100 * agree:.1f}% of bursts.")
+    print(f"exp{a} and exp{b} agree on {100 * agree:.1f}% of segments.")
 
     print("\nPredicted class distribution (%):")
     dist = pd.DataFrame(
@@ -293,7 +293,7 @@ def main(cfg):
     dest.parent.mkdir(parents=True, exist_ok=True)
     out.to_csv(dest, index=False)
     print(
-        f"\n{problem.sum():,} bursts fail at least one check for exp{exp}; "
+        f"\n{problem.sum():,} segments fail at least one check for exp{exp}; "
         f"lowest-confidence {len(out):,} written to {dest}"
     )
 
@@ -325,7 +325,7 @@ if __name__ == "__main__":
             "/home/fatemeh/Downloads/bird/data/final/label_transitions.csv"
         ),
         "min_transition_count": 3,  # rarer pairs are too thin to call normal
-        "coast_margin_deg": 0.02,  # ~2 km; skip bursts near a coastline
+        "coast_margin_deg": 0.02,  # ~2 km; skip segments near a coastline
         "max_triage_rows": 500,
     }
     main(OmegaConf.create(config))

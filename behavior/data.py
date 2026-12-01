@@ -245,7 +245,7 @@ def add_magnitude_features(data: np.ndarray) -> np.ndarray:
     """N x L x 4 (acc x, y, z, GPS speed) -> N x L x 7, three channels appended.
 
     All three are norms of an acceleration vector, so all three are exactly
-    invariant under a rotation shared by the whole burst -- which is what
+    invariant under a rotation shared by the whole segment -- which is what
     `RandomRotation3D` applies. The rotation augmentation therefore leaves them
     alone, and they hand the model the invariant it would otherwise have to
     learn from the augmentation. None of them is reconstructable by a 1-D conv
@@ -256,13 +256,13 @@ def add_magnitude_features(data: np.ndarray) -> np.ndarray:
       dyn_mag  ||a_t - mean_t(a)||, motion after the static (gravity + posture)
                component is removed. This is VeDBA (Vectorial Dynamic Body
                Acceleration, the standard movement-intensity measure in
-               bio-logging) taken over the burst mean; a 20 sample burst is too
+               bio-logging) taken over the segment mean; a 20-record segment is too
                short for the running mean it is usually computed with.
       jerk_mag ||a_t - a_{t-1}||, how abruptly the acceleration changes. Per
                sample, not per second: multiply by 20 Hz for g/s.
 
     `jerk_mag` is undefined at t=0 and gets the t=1 value. Padding it with zero
-    instead would put a "no motion" sample in every burst and pull the channel's
+    instead would put a "no motion" record in every segment and pull the channel's
     time mean and max down for exactly the classes it is meant to separate.
     """
     acc = data[:, :, :3]
@@ -1438,14 +1438,14 @@ def load_csv_pandas(data_file, labels_to_use, glen=20):
 
 
 def burst_keys(data_file, labels_to_use, glen=20):
-    """One (device id, datetime text, start index) per burst, in load order.
+    """One (device id, datetime text, start index) per segment, in load order.
 
-    Reads the CSV exactly as `load_csv_pandas` does, so key i names burst i
+    Reads the CSV exactly as `load_csv_pandas` does, so key i names segment i
     there. The timestamp `load_csv_pandas` returns cannot do this job: under
     pandas 3 it is 1000x too small (see docs/lesson_learned.md).
 
     Used to carry one run's split over to another data file, and to compare two
-    files burst by burst.
+    files segment by segment.
     """
     df = pd.read_csv(data_file, header=None)
     df = df[df[7] < 30.0]

@@ -38,7 +38,7 @@ for name, input_file in name_input_files:
 filenames = [f"{i}_complete.csv" for i in ["s", "j", "m", "w"]]
 make_combined_data_pipeline(save_path, save_path, filenames)
 
-# Drop bursts whose GPS speed contradicts their label (exps/find_label_noise.py).
+# Drop segments whose GPS speed contradicts their label (exps/find_label_noise.py).
 # This step alone can be rerun without the ones above: read starts.csv, filter,
 # write starts_clean.csv.
 df = pd.read_csv(save_path / "starts.csv", header=None)

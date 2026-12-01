@@ -3,30 +3,30 @@
 Each check prints one group of numbers, and the docs name this script beside
 them. Results of the last run, 2026-11-16:
 
-1. `split_shift`: dropping the 26 label-noise bursts reshuffles the split. 177
-   of exp197's 438 valid bursts (`starts.csv`) fall in exp198's train split
+1. `split_shift`: dropping the 26 label-noise segments reshuffles the split. 177
+   of exp197's 438 valid segments (`starts.csv`) fall in exp198's train split
    (`starts_clean.csv`, the same seed 32984).
-2. `class_speeds`: GPS speed per burst, in m/s. ExFlap median 1.39 (90th
+2. `class_speeds`: GPS speed per segment, in m/s. ExFlap median 1.39 (90th
    percentile 8.90), Flap median 9.63 (10th percentile 4.92), in both files.
-   The fastest land or water burst (SitStand, TerLoco, Pecking, Float, Boat) is
+   The fastest land or water segment (SitStand, TerLoco, Pecking, Float, Boat) is
    17.78 m/s in `starts.csv` and 4.72 in `starts_clean.csv`.
-3. `exflap_flips`: the 4 ExFlap bursts of the 437 valid bursts that exp199-204
+3. `exflap_flips`: the 4 ExFlap segments of the 437 valid segments that exp199-204
    share, read at epoch 4000. Only the two at 15.84 and 4.99 m/s are ever called
    Flap, and only by clean-label runs: 15.84 by exp200 and exp203, 4.99 by
    exp200. The two at 0.06 m/s are always right.
 4. `ornitela_nearest_fix`: the GPS fix each burst gets from
    `scripts/data/bird_behavior_app_data.py::prepare_calibrated_app_data`, before
    commit a71729f (the GPS row above the burst) and now (the nearest fix within
-   2 s), on `all_devices_calibrated.csv`. Before: 659,409 bursts of 20 samples.
-   247 bursts come back, 659,656 now. 287 bursts (160 fixes) get another fix;
+   2 s), on `all_devices_calibrated.csv`. Before: 659,409 segments of 20 records.
+   247 segments come back, 659,656 now. 287 segments (160 fixes) get another fix;
    for the 113 fixes whose speed changed, the change has a median of 0.28 m/s
    and a maximum of 7.78.
 5. `app_file_limits`: what `infer_save_app_data` drops and clips. In
-   `rose_data_old.csv`, the app file of June, 6 bursts of 20 samples are at 30
+   `rose_data_old.csv`, the app file of June, 6 segments of 20 records are at 30
    m/s or faster, and 4,621 rows have an IMU value beyond 2 g. In
    `rose_data.csv`, now: 6 and 4,622.
 6. `confidence_under_rotation`: exp194, trained without rotation, on its 438
-   valid bursts. Unrotated: 96.35% accuracy, mean softmax confidence 0.964.
+   valid segments. Unrotated: 96.35% accuracy, mean softmax confidence 0.964.
    Turned at random (the 20 rotations of `exps/eval_labeled.py`): 13.05%
    accuracy, mean confidence 0.735.
 7. `terms_example`, run 2026-11-30: the example fix of the Terms table in
@@ -70,33 +70,33 @@ def gpu():
 
 
 def split_shift(cfg):
-    """Valid bursts of the raw split that the clean split puts in train."""
+    """Valid segments of the raw split that the clean split puts in train."""
     raw, clean = cfg.data_dir + "starts.csv", cfg.data_dir + "starts_clean.csv"
     valid_raw = el.valid_keys(cfg, raw, gpu())
     train_clean = set(el.burst_keys(cfg, clean)) - el.valid_keys(cfg, clean, gpu())
     print(
-        f"{len(valid_raw & train_clean)} of the {len(valid_raw)} valid bursts of "
+        f"{len(valid_raw & train_clean)} of the {len(valid_raw)} valid segments of "
         f"starts.csv are in the train split of starts_clean.csv"
     )
 
 
 def class_speeds(cfg):
-    """GPS speed per burst and class, in m/s, in both data files."""
+    """GPS speed per segment and class, in m/s, in both data files."""
     for name in ["starts.csv", "starts_clean.csv"]:
         df = pd.read_csv(cfg.data_dir + name, header=None)
         first = df.iloc[:: cfg.glen]
         speed = pd.Series(first[7].values, index=[bu.ind2name[lab] for lab in first[3]])
         exflap, flap = speed["ExFlap"], speed["Flap"]
         print(
-            f"{name}, {len(first)} bursts: ExFlap median {exflap.median():.2f} "
+            f"{name}, {len(first)} segments: ExFlap median {exflap.median():.2f} "
             f"(p90 {exflap.quantile(0.9):.2f}), Flap median {flap.median():.2f} "
-            f"(p10 {flap.quantile(0.1):.2f}), fastest land or water burst "
+            f"(p10 {flap.quantile(0.1):.2f}), fastest land or water segment "
             f"{speed[speed.index.isin(LAND_OR_WATER)].max():.2f}"
         )
 
 
 def exflap_flips(cfg):
-    """Each ExFlap valid burst, its speed and the class every run gives it."""
+    """Each ExFlap valid segment, its speed and the class every run gives it."""
     run_cfg = OmegaConf.merge(
         cfg,
         {
@@ -113,7 +113,7 @@ def exflap_flips(cfg):
     names = [bu.ind2name[lab] for lab in cfg.labels_to_use]
     preds = {e: el.predict(el.load_model(run_cfg, e, gpu()), x).cpu() for e in cfg.runs}
     exflap = names.index("ExFlap")
-    print(f"{len(y)} valid bursts; class per run, raw {cfg.runs[:3]} then clean:")
+    print(f"{len(y)} valid segments; class per run, raw {cfg.runs[:3]} then clean:")
     for i in torch.nonzero(y == exflap).squeeze(1).tolist():
         speed = x[i, 3, 0].item() * cfg.gps_norm
         calls = ", ".join(f"exp{e} {names[preds[e][i]]}" for e in cfg.runs)
@@ -181,7 +181,7 @@ def fixes_nearest(src):
 
 
 def ornitela_nearest_fix(cfg):
-    """Bursts that get another GPS fix, or come back, with the nearest fix."""
+    """Segments that get another GPS fix, or come back, with the nearest fix."""
     src = Path(cfg.simon_dir) / "all_devices_calibrated.csv"
     cols = ["device_id", "UTC_datetime", "datatype", "Latitude", "Longitude"]
     cols += ["speed_km_h", "x_g"]
@@ -200,26 +200,26 @@ def ornitela_nearest_fix(cfg):
     lost = old.index.difference(new.index)
     moved = speed_change[speed_change.gt(1e-6)]
     print(
-        f"bursts of 20 samples: {old.bursts.sum():,} before, {new.bursts.sum():,} "
+        f"segments of 20 records: {old.bursts.sum():,} before, {new.bursts.sum():,} "
         f"now; {new.loc[back, 'bursts'].sum()} come back, "
         f"{old.loc[lost, 'bursts'].sum()} are lost"
     )
     print(
-        f"{new.loc[other[other].index, 'bursts'].sum()} bursts "
+        f"{new.loc[other[other].index, 'bursts'].sum()} segments "
         f"({int(other.sum())} fixes) get another fix; for the {len(moved)} fixes "
         f"whose speed changed, median {moved.median():.2f} m/s, max {moved.max():.2f}"
     )
 
 
 def app_file_limits(cfg):
-    """Bursts at 30 m/s or faster, and rows beyond 2 g, in the app files."""
+    """Segments at 30 m/s or faster, and rows beyond 2 g, in the app files."""
     for name in ["rose_data_old.csv", "rose_data.csv"]:
         df = pd.read_csv(Path(cfg.simon_dir) / name, header=None, engine="pyarrow")
         df.columns = range(df.shape[1])
         fast = int(df[7].ge(30).sum()) // 20
         beyond = int(df[[4, 5, 6]].abs().gt(2).any(axis=1).sum())
         print(
-            f"{name}: {len(df) // 20:,} bursts of 20 samples, {fast} at 30 m/s or "
+            f"{name}: {len(df) // 20:,} segments of 20 records, {fast} at 30 m/s or "
             f"faster, {beyond:,} rows with an IMU value beyond 2 g"
         )
 
@@ -244,7 +244,7 @@ def confidence_under_rotation(cfg):
         return acc, prob.max(1).values.mean().item()
 
     acc, conf = score(x)
-    print(f"exp{cfg.confidence_run}, {len(y)} valid bursts")
+    print(f"exp{cfg.confidence_run}, {len(y)} valid segments")
     print(f"  unrotated: accuracy {acc:.2f}%, mean confidence {conf:.3f}")
     torch.manual_seed(0)  # the same 20 rotations as exps/eval_labeled.py
     mats = [
