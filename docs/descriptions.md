@@ -84,21 +84,24 @@ Visual:
 ### Terms
 
 Our words, shown on one spoonbill fix of `video_annotated_data.csv`: bird 760
-at 2014-06-08 13:13:11, records 0-70 stand-alert and 71-199 walk
-(`exps/recompute_doc_numbers.py`, `terms_example`).
+at 2014-06-08 13:13:11. Records 0-70 (71 records) are stand-alert and records
+71-199 (129 records) are walk (`exps/recompute_doc_numbers.py`,
+`terms_example`).
 
 | term    | meaning                                                         | example fix |
 | ------- | --------------------------------------------------------------- | ----------- |
 | record  | one row: one IMU reading x, y, z, with the GPS speed of its fix | 200         |
 | fix     | one GPS timestamp of one bird, with one position and speed      | 1           |
-| burst   | the records measured with one fix                               | 1, 10 s     |
+| burst   | the IMU side: the records measured with one fix                 | 1, 10 s     |
 | bout    | consecutive records of one fix with one label                   | 2           |
 | segment | 20 consecutive records inside one bout, the model input, 1 s    | 9           |
 | window  | 20 consecutive records from the start of a fix, any labels      | 10          |
 
 - A fix and its burst come together: one GPS speed for all 200 records.
-- A bout is the whole burst only when the fix holds one label: 312 of the 690
-  video fixes do (`exps/spoonbill_data_stats.py`).
+- A bout is the whole burst only when the bird does one thing for the whole
+  burst. Of the 690 fixes in `video_annotated_data.csv`, 312 have one label; the
+  others have 2 to 5, so their burst splits into several bouts
+  (`exps/spoonbill_data_stats.py`, labels per fix).
 - Segments start at the first record of each bout: 0-19, 20-39, 40-59, then
   71-90 to 171-190. Records 60-70 and 191-199 are in none.
 - Windows start at record 0. Window 60-79 holds 11 stand-alert and 9 walk
@@ -125,12 +128,8 @@ The papers' words for these units. The same word can name a different unit.
   measuring, not for a behaviour.
 - Shamoun-Baranes' *records* are GPS locations resampled to 5 min, not IMU
   readings.
-- Older text here, the gull sections and `docs/methods.md`, says *burst of 20*
-  for a segment and *item* or *sample* for a record.
 
-References. Local copies of the first two in
-`/home/fatemeh/Downloads/bird/papers`, of the next two in
-`/home/fatemeh/Downloads`.
+References:
 
 - Shamoun-Baranes et al. 2016, Flap or soar? How a flight generalist responds to
   its aerial environment, Phil. Trans. R. Soc. B 371: 20150395,
