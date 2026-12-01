@@ -364,6 +364,15 @@ such as the Ornitela x/y swap, is a relabeling of the axes
 How each number is defined, with its unit, is in `status.md`, How the numbers
 are measured.
 
+### Lok's segment is our window, and Eikelboom's segment is our bout
+
+- Lok et al. cut each fix on a fixed grid, so their segment can hold two
+  behaviours and takes the most frequent one; ours holds one. Eikelboom 2026
+  calls a whole bout a segment. Shamoun-Baranes 2016 means ours.
+- So a score per segment in a paper is not on our units. Map its words to the
+  Terms table first (`docs/descriptions.md`, Terms); the next lesson shows how
+  far apart the two scores can be.
+
 ### Spoonbill prey-ingestion F1 is 0.92 on segments and 0.59 on records
 
 The same spoonbill model (no rotation, mean of 3 seeds) gets prey ingestion F1

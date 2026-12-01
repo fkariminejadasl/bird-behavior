@@ -14,7 +14,7 @@ Labeled bursts: 20 samples at 20 Hz (1 s), 3 IMU axes + GPS speed. 9 classes.
 Optionally 7 channels: `data.py::add_magnitude_features` appends `mag`,
 `dyn_mag` and `jerk_mag`.
 
-Terms (record, fix, burst, bout, segment): Data, Terms. The gull text says burst for a segment.
+Terms (record, fix, burst, bout, segment, window), one real fix in each, and the papers' words for them: Data, Terms. Older gull text says burst for a segment.
 
 | lab | name      | paper      | starts   | %    | starts_clean | %    | dropped |
 | --- | --------- | ---------- | -------- | ---- | ------------ | ---- | ------- |
@@ -83,18 +83,69 @@ Visual:
 
 ### Terms
 
-The spoonbill text uses these. The gull text is older: there a *burst* is a segment, and an *item* or *sample* is a record.
+Our words, shown on one spoonbill fix of `video_annotated_data.csv`: bird 760
+at 2014-06-08 13:13:11, records 0-70 stand-alert and 71-199 walk
+(`exps/recompute_doc_numbers.py`, `terms_example`).
 
-| term    | meaning                                                         | 60 records, one label |
-| ------- | --------------------------------------------------------------- | --------------------- |
-| record  | one row: one IMU reading x, y, z, with the GPS speed of its fix | 60                    |
-| fix     | one GPS timestamp of one bird, with one position and speed      | 1                     |
-| burst   | the records measured with one fix                               | 1                     |
-| bout    | consecutive records of one fix with one label                   | 1                     |
-| segment | 20 consecutive records with one label, the model input, 1 s     | 3                     |
-| window  | 20 consecutive records from the start of a fix, any labels      | 3                     |
+| term    | meaning                                                         | example fix |
+| ------- | --------------------------------------------------------------- | ----------- |
+| record  | one row: one IMU reading x, y, z, with the GPS speed of its fix | 200         |
+| fix     | one GPS timestamp of one bird, with one position and speed      | 1           |
+| burst   | the records measured with one fix                               | 1, 10 s     |
+| bout    | consecutive records of one fix with one label                   | 2           |
+| segment | 20 consecutive records inside one bout, the model input, 1 s    | 9           |
+| window  | 20 consecutive records from the start of a fix, any labels      | 10          |
 
-Lok et al. 2023 (Spoonbill data) also call the model input a segment, and a burst "a sample of 20 Hz tri-axial acceleration data". In machine learning *window* often means a segment; here it means only the cut on a fixed grid that the spoonbill papers score on (Spoonbill data, How the papers score). It can hold two behaviours, a segment cannot. *Sample* is avoided: in signal processing it means one reading.
+- A fix and its burst come together: one GPS speed for all 200 records.
+- A bout is the whole burst only when the fix holds one label: 312 of the 690
+  video fixes do (`exps/spoonbill_data_stats.py`).
+- Segments start at the first record of each bout: 0-19, 20-39, 40-59, then
+  71-90 to 171-190. Records 60-70 and 191-199 are in none.
+- Windows start at record 0. Window 60-79 holds 11 stand-alert and 9 walk
+  records; the spoonbill papers give it the most frequent label, stand-alert
+  (Spoonbill data, How the papers score).
+
+The papers' words for these units. The same word can name a different unit.
+
+| ours    | Shamoun-Baranes 2016, gulls               | Lok 2023, spoonbills                          | Eikelboom 2026                            | other papers                |
+| ------- | ----------------------------------------- | --------------------------------------------- | ----------------------------------------- | --------------------------- |
+| record  | accelerometer point                       | measurement                                   | record                                    | measurement (Brown 2013)    |
+| fix     | GPS fix                                   | GPS location                                  | —                                         | —                           |
+| burst   | not named: 1-3 s at 20 Hz after a GPS fix | a sample of 20 Hz acceleration data           | burst                                     | burst or epoch (Brown 2013) |
+| bout    | —                                         | not named: a behaviour continuously expressed | segment                                   | —                           |
+| segment | 1 s segment, labeled as a whole           | —                                             | window inside one segment                 | —                           |
+| window  | —                                         | segment, given its most frequent label        | not used: windows with two labels dropped | sliding window (Banos 2014) |
+
+- *Segment* names three units: ours and Shamoun-Baranes' hold one label, Lok's
+  can hold two (our window), and Eikelboom's is a whole bout.
+- *Sample* is avoided: it is one reading in signal processing, a burst in Lok,
+  and one model input in machine learning.
+- Lok's segments are 0.2 to 2.0 s, or of flexible length, cut where the signal
+  changes: not always 20 records. Lok says *bout* once, for a 10 s stretch of
+  measuring, not for a behaviour.
+- Shamoun-Baranes' *records* are GPS locations resampled to 5 min, not IMU
+  readings.
+- Older text here, the gull sections and `docs/methods.md`, says *burst of 20*
+  for a segment and *item* or *sample* for a record.
+
+References. Local copies of the first two in
+`/home/fatemeh/Downloads/bird/papers`, of the next two in
+`/home/fatemeh/Downloads`.
+
+- Shamoun-Baranes et al. 2016, Flap or soar? How a flight generalist responds to
+  its aerial environment, Phil. Trans. R. Soc. B 371: 20150395,
+  [10.1098/rstb.2015.0395](https://doi.org/10.1098/rstb.2015.0395). The
+  *accelerometer points* are in supplement Table S2.
+- Lok et al. 2023, Prey ingestion rates revealed by back-mounted accelerometers
+  in Eurasian spoonbills: Spoonbill data, below.
+- Eikelboom 2026, Optimal deep learning activity recognition pipeline using
+  animal bio-logging data, Methods Ecol Evol,
+  [10.1111/2041-210x.70340](https://doi.org/10.1111/2041-210x.70340).
+- Brown et al. 2013, Observing the unwatchable through acceleration logging of
+  animal behavior, Animal Biotelemetry 1: 20,
+  [10.1186/2050-3385-1-20](https://doi.org/10.1186/2050-3385-1-20).
+- Banos et al. 2014, Window size impact in human activity recognition, Sensors,
+  [PMC4029702](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4029702/).
 
 ### Unlabeled data
 

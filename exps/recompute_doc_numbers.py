@@ -29,6 +29,11 @@ them. Results of the last run, 2026-11-16:
    valid bursts. Unrotated: 96.35% accuracy, mean softmax confidence 0.964.
    Turned at random (the 20 rotations of `exps/eval_labeled.py`): 13.05%
    accuracy, mean confidence 0.735.
+7. `terms_example`, run 2026-11-30: the example fix of the Terms table in
+   `docs/descriptions.md`, spoonbill 760 at 2014-06-08 13:13:11. 200 records
+   with one GPS speed, 2 bouts (stand-alert 0-70, walk 71-199), 9 segments
+   with 20 records in none, 10 windows; window 60-79 holds 11 stand-alert and
+   9 walk records.
 
 Checks 1, 3 and 6 need the GPU: the split is drawn by a generator on the device,
 and a CPU split is a different one (`exps/eval_labeled.py::build_splits`).
@@ -52,6 +57,7 @@ sys.path.insert(0, str(root / "exps"))
 sys.path.insert(0, str(root / "scripts" / "data"))
 import bird_behavior_app_data as app  # noqa: E402
 import eval_labeled as el  # noqa: E402
+import spoonbill_data_stats as sds  # noqa: E402
 
 from behavior import utils as bu  # noqa: E402
 
@@ -253,6 +259,38 @@ def confidence_under_rotation(cfg):
     )
 
 
+def terms_example(cfg):
+    """One spoonbill fix in each unit of the Terms table, docs/descriptions.md."""
+    data = Path(cfg.spoonbill_dir)
+    names = pd.read_csv(data / "behaviours.csv")
+    names = dict(zip(names["behaviour.index"], names["behaviour"]))
+    video = pd.read_csv(data / "video_annotated_data.csv").rename(columns=sds.COLUMNS)
+    video, _ = sds.drop_conflicts(video)
+    device, datetime = cfg.example_fix
+    fix = video[(video[0] == device) & (video[1] == datetime)].sort_values(2)
+    idx, labs, glen = fix[2].values, fix[3].values, cfg.glen
+    segments, bouts = sds.cut_segments(fix, glen)
+    speeds = fix[7].unique()
+    print(
+        f"fix {device} {datetime}: {len(fix)} records, one burst, "
+        f"{len(speeds)} GPS speed ({speeds[0]:.2f} m/s)"
+    )
+    print(f"{len(bouts)} bouts:")
+    for b in bouts.itertuples():
+        end = b.start + b.length - 1
+        print(f"  {names[b.label]}, records {b.start}-{end}, {b.length} records")
+    spans = ", ".join(f"{s}-{s + glen - 1}" for s in segments.start)
+    print(f"{len(segments)} segments, from the first record of each bout: {spans}")
+    print(f"  records in no segment: {len(fix) - len(segments) * glen}")
+    n_win = len(fix) // glen
+    print(f"{n_win} windows, from record {idx[0]}; those with two labels:")
+    for st in range(0, n_win * glen, glen):
+        counts = pd.Series(labs[st : st + glen]).value_counts()
+        if len(counts) > 1:
+            parts = ", ".join(f"{c} {names[lab]}" for lab, c in counts.items())
+            print(f"  records {idx[st]}-{idx[st + glen - 1]}: {parts}")
+
+
 CHECKS = {
     "split_shift": split_shift,
     "class_speeds": class_speeds,
@@ -260,6 +298,7 @@ CHECKS = {
     "ornitela_nearest_fix": ornitela_nearest_fix,
     "app_file_limits": app_file_limits,
     "confidence_under_rotation": confidence_under_rotation,
+    "terms_example": terms_example,
 }
 
 
@@ -283,5 +322,7 @@ if __name__ == "__main__":
         "gps_norm": 22.3012351755624,
         "confidence_run": 194,  # trained without rotation
         "n_so3": 20,  # random rotations, as in exps/eval_labeled.py
+        "spoonbill_dir": "/home/fatemeh/Downloads/bird/data/spoonbill",
+        "example_fix": [760, "2014-06-08 13:13:11"],  # device, fix time
     }
     main(OmegaConf.create(config))
