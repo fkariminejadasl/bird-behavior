@@ -88,14 +88,14 @@ at 2014-06-08 13:13:11. Records 0-70 (71 records) are stand-alert and records
 71-199 (129 records) are walk (`exps/recompute_doc_numbers.py`,
 `terms_example`).
 
-| term    | meaning                                                         | example fix |
-| ------- | --------------------------------------------------------------- | ----------- |
-| record  | one row: one IMU reading x, y, z, with the GPS speed of its fix | 200         |
-| fix     | one GPS timestamp of one bird, with one position and speed      | 1           |
-| burst   | the IMU side: the records measured with one fix                 | 1, 10 s     |
-| bout    | consecutive records of one fix with one label                   | 2           |
-| segment | 20 consecutive records inside one bout, the model input, 1 s    | 9           |
-| window  | 20 consecutive records from the start of a fix, any labels      | 10          |
+| term    | meaning                                                                        | example fix |
+| ------- | ------------------------------------------------------------------------------ | ----------- |
+| record  | one IMU reading x, y, z, with the GPS speed of its fix                         | 200         |
+| fix     | one GPS timestamp of one bird, with one position and speed                     | 1           |
+| burst   | the IMU side: the records measured with one fix                                | 1, 10 s     |
+| bout    | consecutive records of one fix with one label                                  | 2           |
+| segment | 20 consecutive records, the model input, 1 s; in labeled data, inside one bout | 9           |
+| window  | 20 consecutive records from the start of a fix, any labels                     | 10          |
 
 - A fix and its burst come together: one GPS speed for all 200 records.
 - A bout is the whole burst only when the bird does one thing for the whole
