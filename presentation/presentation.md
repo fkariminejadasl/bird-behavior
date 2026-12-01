@@ -312,7 +312,7 @@ Both species, no rotation, one seed, epoch 4000 *(exps/eval_joint.py)*
 - **Sets** *(exp213)*: gull sit/stand may be any spoonbill rest or alert
 - **23 classes** *(exp215)*: each behaviour of each species its own class
 
-| valid accuracy, % | gull, 438 segments | spoonbill, 505 segments |
+| accuracy %, valid segments | gull, 438 | spoonbill, 505 |
 |---|---|---|
 | one model per species, 3 seeds | 93.84–94.06 | 93.27–94.65 |
 | sets | 91.32 | 92.08 |
