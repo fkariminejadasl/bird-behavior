@@ -43,6 +43,7 @@ Tags per study, and how `starts.csv` matches the published Movebank data: Labele
 - `exps/spoonbill_data_stats.py` — spoonbill data (Lok et al.): 4718 segments, 13 behaviours, 8 birds; begging data: 436 segments, one bird. Spoonbill data, below
 - `scripts/data/prepare_spoonbill_data.py` — the spoonbill training file, `spoonbill_starts.csv`: 5080 complete segments, 14 labels. Spoonbill data, Training file
 - Spoonbill to gull label map, an ecologist's table: Spoonbill data, Spoonbill to gull labels
+- `scripts/data/prepare_brent_goose_data.py` — brent goose segments from video labels: 19,557 segments, 3 geese, two label sets. Brent goose data, below
 
 ## Model
 
@@ -68,6 +69,7 @@ Tags per study, and how `starts.csv` matches the published Movebank data: Labele
 - `exps/eval_cross_species.py` — each species' model on the other's data, scored by the label map
 - `exps/eval_joint.py` — the joint models beside the single-species ones, on the same valid splits
 - `exps/eval_species_heads.py` — the species-heads models beside the single-species ones, fine and coarse
+- `exps/eval_goose_heads.py` — the species-heads models on the brent goose segments: coarse group per goose label, confusion matrices
 
 Visual:
 
@@ -472,6 +474,70 @@ Pecking, Mixed Manouvre. Copied into
   rest and alert: alike in posture, different in meaning. Asked later, in
   November 2026, she said gulls do not have rest and alert as separate
   behaviours.
+
+### Brent goose data
+
+Brent geese (*Branta bernicla*) filmed by Jan Geisler (NIOO), who labeled the
+videos. Received by email on 2026-11-30 and 2026-12-03, through SURF filesender
+(links in the emails, they expire). As released, in
+`/home/fatemeh/Downloads/bird/data/brent_goose`.
+
+- Three geese, each with an Ornitela neck collar. Bird (colour ring) and tag:
+  wTT 240932, filmed 9-17 Oct 2024; wUP 370393 and wY0 370389, filmed 15 Oct
+  2025 (`ACC_correct/match_tag_bird.txt`).
+- `ACC_correct/`: the three tags, raw counts, 20 Hz, UTC. Continuous recording
+  while filming, otherwise one burst of 20 records every 5 minutes or more.
+  Gravity is on the tag's x axis, not z as on the back tags of gulls and
+  spoonbills. 1 g is 1044.0 counts for 240932, 961.4 for 370393 and 962.7 for
+  370389 (`scripts/data/prepare_brent_goose_data.py`, one scale per tag).
+- `ACC/`: the first share, 12 tags. Not the right export; not used.
+- `Annotations/`: one .xlsx per video, one row per START or STOP of a
+  behaviour, in seconds from the video start. The video start is in the
+  observation id, in CEST: UTC is video time minus 2 h. The clean files are
+  those Jan used: only the clear part of a behaviour, for example only head-down
+  foraging. `With transition moments (not used)/` holds his first version,
+  which labels nearly the whole video, the moments between behaviours too.
+- Flight: geese hold the neck still in flight, so Jan found flights by GPS
+  speed above 16 km/h, not by acceleration.
+- Quirks, handled in the script:
+  - File names with a typo, so the time is taken from the observation id
+    inside: `9-10-2024 16.52.39.96 wTT Swimming.xlsx` (the video is 16.56.39.96)
+    and `17-10-2025 16.52.22.74 wTT.xlsx` (the video is of 2024).
+  - Two hand-typed files, the stop time x1000 or more:
+    `15-10-2025 12.59.28.00 wY0 FLYING.xlsx` and
+    `15-10-2025 16.56.20.00 wY0 FLYING.xlsx`. Read as one flight, from 0 to the
+    observation duration, 14 s and 47 s.
+  - `15-10-2025 13.38.01.90 wY0 ForagingGrooming.xlsx` holds two observations of
+    one video: sitting at 0-6.36 s, and the rest.
+
+Segments of 20 records per label, cut from the first record of each bout
+(`scripts/data/prepare_brent_goose_data.py`), in
+`/home/fatemeh/Downloads/bird/data/brent_goose_final/brent_goose_segments_v2.csv`,
+one row per record. `time_utc` is the record time, `video_start_cest` the
+video start in Dutch summer time, and `video_s` the seconds from the video
+start to the segment's first record:
+
+| label                       | clean    | transition |
+| --------------------------- | -------- | ---------- |
+| Foraging (standing/walking) | 1636     | 11353      |
+| Resting                     | 293      | 1700       |
+| Walking                     | 308      | 1267       |
+| Grooming                    | 270      | 860        |
+| Swimming                    | 92       | 676        |
+| Sitting                     | 188      | 0          |
+| Flying                      | 24       | 152        |
+| Alert                       | 0        | 225        |
+| Antagonistic behaviour      | 0        | 389        |
+| Drinking                    | 4        | 93         |
+| Foraging (sitting)          | 0        | 27         |
+| **total**                   | **2815** | **16742**  |
+
+- The two sets are two versions of the labels, not two samples. All 11 clean
+  files have a transition file of the same video; the other 23 transition files
+  have no clean version. Where both label a moment, it is in both sets.
+- The clock, UTC = video time - 2 h + 1 s, was found by sliding the labels over
+  the signal (scratch scripts, no script in the repo). 9 Oct 2024 did not line
+  up; it is kept, as Jan is sure the goose was wTT.
 
 ### Previous data preparation (replaced)
 

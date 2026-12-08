@@ -336,6 +336,27 @@ Without rotation, gull walking reads as spoonbill walk in all three runs. The
 split of SitStand into rest and alert changes with the seed, and the ecologist
 says gulls do not have rest and alert as separate behaviours.
 
+### Brent geese, coarse head
+
+The species-heads models on a third species, brent geese with neck collars,
+species token dropped (`exps/eval_goose_heads.py`). Coarse accuracy %: the share
+of goose segments given their expected coarse group, mean (min-max) of 3 seeds,
+epoch 4000. Clean: Jan's clean labels; transition: his first labels, which also
+hold the moments between behaviours. Drinking, antagonistic and foraging while
+sitting have no expected group and are left out. Speed: the nearest GPS fix,
+often minutes away; with speed 0 the numbers move by 0.2 points at most.
+
+| label set                         | scored segments | rotation, exp216, 218, 220 | no rotation, exp217, 219, 221 |
+| --------------------------------- | --------------- | -------------------------- | ----------------------------- |
+| clean                             | 2811            | 74.1 (73.2-74.6)           | 44.7 (27.7-73.4)              |
+| clean, no swimming or grooming    | 2449            | 84.5 (83.6-85.1)           | 46.4 (25.4-82.2)              |
+| transition                        | 16233           | 81.1 (80.8-81.5)           | 45.7 (23.4-81.0)              |
+| transition, no swimming, grooming | 14697           | 89.0 (88.8-89.4)           | 47.5 (21.5-88.7)              |
+
+With rotation, foraging and walking get land active and resting mostly land
+inactive. Swimming is never water and grooming is land active; per label in
+`experiments_log.md`, Brent geese.
+
 ## Done
 
 - Labeled data: one pipeline, `starts.csv`, 4,338 segments
@@ -361,6 +382,9 @@ says gulls do not have rest and alert as separate behaviours.
   on 23 classes, one per label (exp214-215), `scripts/train_joint.py`.
 - Both species, a coarse head and a fine head per species, with a species token
   (exp216-221, `scripts/train_species_heads.py`).
+- Brent geese: labeled segments from video
+  (`scripts/data/prepare_brent_goose_data.py`), and the species-heads models
+  scored on them (`exps/eval_goose_heads.py`).
 
 ## TODO
 
@@ -387,6 +411,15 @@ Both species, in one model:
 
 - **A third species.** Run the species-heads model with the token dropped on
   another species, such as the unlabeled crab plover bursts.
+
+Brent geese:
+
+- **Swimming and grooming.** Swimming is never water and grooming is land
+  active. Add the goose as a third species with its own fine head and train.
+- **Flight.** Jan found flights by GPS speed above 16 km/h, not by acceleration.
+  During the videos the tags fixed GPS once every 300 s, so a segment's speed is
+  often minutes old (`gps_gap_s`). Label more videos with the normal schedule,
+  where each 1 s burst has its own fix.
 
 Gulls:
 

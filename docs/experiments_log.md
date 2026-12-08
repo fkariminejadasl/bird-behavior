@@ -10,6 +10,43 @@ Accuracies are valid accuracy in %, unless noted; `tr-val` gives train then
 valid. A trailing `hash:...` is the git commit the run was made at. Numbering
 has gaps (runs that were abandoned or folded elsewhere). Newest entries first.
 
+## Brent geese: exp216-221 on goose segments (no new run)
+
+`exps/eval_goose_heads.py`: the species-heads models at epoch 4000, species
+token dropped, on the 19,557 goose segments of
+`scripts/data/prepare_brent_goose_data.py` (`descriptions.md`, Brent goose
+data). Output in `/home/fatemeh/Downloads/bird/results/goose_heads/`: one text
+file per `speed` setting (`nearest.txt`, `zero.txt`, `within_2_s.txt`), and per
+setting the coarse confusion matrices (`coarse_<set>.png`, `.csv`) and the gull
+and spoonbill head counts. hash:3a596e0 plus the two new scripts. Coarse
+accuracy: `status.md`, Brent geese.
+
+- Rotation carries over to a neck collar, no rotation does not: clean set 74.1%
+  against 44.7%, and the no-rotation seeds run from 27.7% to 73.4%.
+- Without Swimming and Grooming, which are nearly always wrong: 84.5% clean,
+  89.0% transition, rotation arm.
+- GPS speed barely matters: speed 0 for every segment gives 74.1% clean and
+  81.3% transition, against 74.1% and 81.1% with the nearest fix. While the tags
+  recorded continuously they fixed GPS once every 300 s, so only 105 of 19,557
+  segments have a fix within 2 s, the Ornitela rule; on those 105, 61.4% (19
+  clean) and 74.6% (84 transition).
+- % of segments in the expected group, rotation arm, clean / transition set:
+  Foraging 87.0 / 92.7, Walking 95.3 / 92.3, Resting 76.9 / 68.6, Sitting 65.8
+  (clean only), Alert 41.9 (transition only), Flying 13.9 / 80.5, Grooming 4.7 /
+  10.0, Swimming 0.0 / 0.0.
+- Swimming is never water: 97.5 / 88.0% land active. The models learned water
+  from still gulls (Float, Boat); a swimming goose moves its neck.
+- Grooming is land active, 85.9 / 85.7%: the head moves a lot. Spoonbill
+  preening, on a back tag, is land inactive.
+- Clean Flying is one wTT flight of 9 Oct 2024, 24 segments, 13.9% fly. Jan:
+  geese hold the neck still in flight, so he found flights by GPS speed above 16
+  km/h.
+- Gull head, exp216, clean / transition: Foraging Pecking 64 / 71%, Walking
+  TerLoco 49 / 49%, Resting SitStand 77 / 70%. Spoonbill head: mostly beg.
+- Foraging is 58% of the clean and 70% of the transition scored segments, so
+  coarse accuracy follows it.
+- Next: `status.md`, TODO, Brent geese.
+
 ## exp216-221: coarse and per-species heads, with a species token
 
 `scripts/train_species_heads.py`, `BirdModelSpeciesHeads`, 6,666 parameters: the

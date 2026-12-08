@@ -366,6 +366,36 @@ Gull segments read through the spoonbill fine output, token unknown
 
 ---
 
+## Brent geese: rotation models get 74% right
+
+3 geese with neck collars, labelled from video by Jan Geisler (NIOO).
+Species token unknown. % of segments in the expected coarse group,
+epoch 4000, mean of 3 seeds *(exp216-221, exps/eval_goose_heads.py)*
+
+| labels | segments | rotation | no rotation |
+|---|---|---|---|
+| clean | 2,811 | 74.1 | 44.7 |
+| clean, no swimming or grooming | 2,449 | 84.5 | 46.4 |
+
+- Without rotation it depends on the seed, 28–73%: on a neck collar
+  gravity is on another axis *(exp217, 219, 221, exps/eval_goose_heads.py)*
+
+---
+
+## Brent geese: swimming reads as active on land
+
+Rotation models, clean labels, % of segments
+*(exp216, 218, 220, exps/eval_goose_heads.py)*
+
+- Foraging and walking: active on land, 87% and 95%
+- Resting: still on land, 77%; sitting 66%
+- Swimming: never water, 98% active on land. Water was learned from
+  gulls floating still; a swimming goose moves its neck
+- Grooming: 86% active on land; the head moves a lot
+- Flying: 14% of one flight. Geese hold the neck still in flight
+
+---
+
 ## Two species: what we learned
 
 1. **Coarse behaviours transfer between species**: still, flying, active

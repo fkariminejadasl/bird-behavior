@@ -183,6 +183,24 @@ speed as truth, such as `exps/find_label_noise.py`, assumes that cut.
 
 ## Model and training
 
+### Rotation in training lets the coarse head carry to a neck collar (exp216-221 on geese)
+
+The species-heads models, trained on back tags of gulls and spoonbills, on brent
+geese with neck collars, species token dropped (`status.md`, Brent geese).
+
+- **With rotation the coarse head carries over; without, it depends on the
+  seed.** Coarse accuracy on the clean goose labels: 73.2-74.6% with rotation,
+  27.7-73.4% without (`exps/eval_goose_heads.py`). On a neck collar gravity is
+  on another axis, and a model without rotation reads posture from the axes.
+- **A behaviour is learned as a signal, and a new tag place changes the
+  signal.** A swimming goose moves its neck, so it reads as land active, never
+  water: the models learned water from still gulls. Grooming moves the head and
+  reads as land active, where spoonbill preening is land inactive.
+- **The speed channel did not decide the coarse group here.** The goose speed
+  came from a GPS fix often minutes away; setting it to 0 for every segment
+  moved coarse accuracy by 0.2 points at most (`exps/eval_goose_heads.py`). Most
+  goose segments are on the ground, where both are about 0.
+
 ### Fine heads per species keep accuracy, one class set does not (exp212-221)
 
 One network on gulls and spoonbills (numbers in `status.md`, Both species).

@@ -164,6 +164,28 @@ data of two papers, already in g and m/s, with an index per record
 
 Then rules 7-9 apply when the CSV is loaded, as for the database data.
 
+## Brent goose data
+
+`scripts/data/prepare_brent_goose_data.py`. The input is raw Ornitela files of
+three neck-collar tags and video labels (`docs/descriptions.md`, Brent goose
+data).
+
+1. **Calibration**: one scale per tag, from its still records (`acc_calibrate`,
+   scale_only), no offset.
+2. **x and y are swapped**, as Ornitela rule 4.
+3. **Video time to UTC**: the video start (CEST) - 2 h + 1 s.
+4. **Each bout is cut into segments of 20 records** from its first record, as in
+   rule 5. Records are 50 ms apart, and the tag clock sometimes adds 10 ms; a
+   missing record shows as a gap of 100 ms or more. So a gap over 60 ms ends a
+   run.
+5. **Speed**: each segment takes the GPS fix nearest its first record, km/h to
+   m/s. The Ornitela rule asks for a fix within 2 s, but while recording
+   continuously the tags fixed GPS once every 300 s, so the fix can be minutes
+   away (`gps_gap_s`). `exps/eval_goose_heads.py` can also set the speed to 0,
+   or keep only segments with a fix within 2 s (`speed`).
+
+Then rules 7-9 apply, in `exps/eval_goose_heads.py`.
+
 ## Model
 
 `behavior/model.py::BirdModelSmallDilated`. The working model is exp197.
