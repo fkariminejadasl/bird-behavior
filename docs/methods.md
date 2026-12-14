@@ -180,9 +180,10 @@ data).
    run.
 5. **Speed**: each segment takes the GPS fix nearest its first record, km/h to
    m/s. The Ornitela rule asks for a fix within 2 s, but while recording
-   continuously the tags fixed GPS once every 300 s, so the fix can be minutes
-   away (`gps_gap_s`). `exps/eval_goose_heads.py` can also set the speed to 0,
-   or keep only segments with a fix within 2 s (`speed`).
+   continuously the tags fixed GPS once every 300 s
+   (`scripts/data/prepare_brent_goose_data.py`), so the fix can be minutes away
+   (`gps_gap_s`). `exps/eval_goose_heads.py` can also set the speed to 0, or
+   keep only segments with a fix within 2 s (`speed`).
 
 Then rules 7-9 apply, in `exps/eval_goose_heads.py`.
 

@@ -27,9 +27,11 @@ accuracy: `status.md`, Brent geese.
   89.0% transition, rotation arm.
 - GPS speed barely matters: speed 0 for every segment gives 74.1% clean and
   81.3% transition, against 74.1% and 81.1% with the nearest fix. While the tags
-  recorded continuously they fixed GPS once every 300 s, so only 105 of 19,557
-  segments have a fix within 2 s, the Ornitela rule; on those 105, 61.4% (19
-  clean) and 74.6% (84 transition).
+  recorded continuously they fixed GPS once every 300 s
+  (`scripts/data/prepare_brent_goose_data.py`), so only 105 of 19,557 segments
+  have a fix within 2 s, the Ornitela rule: 19 clean and 86 transition. Of
+  these, 103 have an expected group (the other 2 are Drinking and Antagonistic):
+  61.4% of the 19 clean and 74.6% of the 84 transition.
 - % of segments in the expected group, rotation arm, clean / transition set:
   Foraging 87.0 / 92.7, Walking 95.3 / 92.3, Resting 76.9 / 68.6, Sitting 65.8
   (clean only), Alert 41.9 (transition only), Flying 13.9 / 80.5, Grooming 4.7 /
@@ -38,9 +40,6 @@ accuracy: `status.md`, Brent geese.
   from still gulls (Float, Boat); a swimming goose moves its neck.
 - Grooming is land active, 85.9 / 85.7%: the head moves a lot. Spoonbill
   preening, on a back tag, is land inactive.
-- Clean Flying is one wTT flight of 9 Oct 2024, 24 segments, 13.9% fly. Jan:
-  geese hold the neck still in flight, so he found flights by GPS speed above 16
-  km/h.
 - Gull head, exp216, clean / transition: Foraging Pecking 64 / 71%, Walking
   TerLoco 49 / 49%, Resting SitStand 77 / 70%. Spoonbill head: mostly beg.
 - Foraging is 58% of the clean and 70% of the transition scored segments, so

@@ -497,8 +497,6 @@ videos. Received by email on 2026-11-30 and 2026-12-03, through SURF filesender
   those Jan used: only the clear part of a behaviour, for example only head-down
   foraging. `With transition moments (not used)/` holds his first version,
   which labels nearly the whole video, the moments between behaviours too.
-- Flight: geese hold the neck still in flight, so Jan found flights by GPS
-  speed above 16 km/h, not by acceleration.
 - Quirks, handled in the script:
   - File names with a typo, so the time is taken from the observation id
     inside: `9-10-2024 16.52.39.96 wTT Swimming.xlsx` (the video is 16.56.39.96)

@@ -416,10 +416,6 @@ Brent geese:
 
 - **Swimming and grooming.** Swimming is never water and grooming is land
   active. Add the goose as a third species with its own fine head and train.
-- **Flight.** Jan found flights by GPS speed above 16 km/h, not by acceleration.
-  During the videos the tags fixed GPS once every 300 s, so a segment's speed is
-  often minutes old (`gps_gap_s`). Label more videos with the normal schedule,
-  where each 1 s burst has its own fix.
 
 Gulls:
 

@@ -392,7 +392,6 @@ Rotation models, clean labels, % of segments
 - Swimming: never water, 98% active on land. Water was learned from
   gulls floating still; a swimming goose moves its neck
 - Grooming: 86% active on land; the head moves a lot
-- Flying: 14% of one flight. Geese hold the neck still in flight
 
 ---
 

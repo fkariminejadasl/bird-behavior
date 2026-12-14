@@ -50,7 +50,10 @@ def read_tag(csv_file):
     acc = d[d.datatype.str.startswith("SEN_ACC")].sort_values("time")
     res = bd.acc_calibrate(acc.acc_x, acc.acc_y, acc.acc_z, fs=20, method="scale_only")
     scale = res["params"]["sx"]
-    print(f"{csv_file.name}: {len(acc)} records, 1 g = {scale:.1f} counts")
+    gap = gps.time.diff().median().total_seconds()
+    print(
+        f"{csv_file.name}: {len(acc)} records, 1 g = {scale:.1f} counts, GPS every {gap:.0f} s"
+    )
     acc = pd.DataFrame(
         {
             "device_id": acc.device_id,
