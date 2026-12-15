@@ -357,6 +357,32 @@ With rotation, foraging and walking get land active and resting mostly land
 inactive. Swimming is never water and grooming is land active; per label in
 `experiments_log.md`, Brent geese.
 
+### Across species, coarse head
+
+Every model on every species (`exps/eval_species_transfer.py`). Coarse accuracy
+%: the share of a species' valid segments given their label's coarse group;
+epoch 4000, species token dropped, mean (min-max) of 3 seeds, all trained with
+rotation. Valid splits, the same for every model: gull 438 segments, spoonbill
+505 (79 fixes), goose 1781 (3 videos, transition labels). One species: exp199,
+201, 202 and exp206, 208, 209, fine class mapped to its group. Two or three
+species: exp216-230. Unseen: the model never saw that species. Confusion
+matrices: `results/species_transfer/<row>.png`.
+
+| trained on        | gull                     | spoonbill                | goose                    |
+| ----------------- | ------------------------ | ------------------------ | ------------------------ |
+| gull              | 96.9 (96.3-97.3)         | 89.8 (89.3-90.3), unseen | 71.7 (70.7-73.2), unseen |
+| spoonbill         | 69.6 (65.1-73.5), unseen | 96.0 (95.6-96.2)         | 74.7 (73.6-75.5), unseen |
+| gull + spoonbill  | 97.0 (96.6-97.3)         | 96.4 (96.2-96.6)         | 77.7 (76.9-78.1), unseen |
+| gull + goose      | 95.1 (94.5-95.7)         | 86.1 (84.4-88.7), unseen | 82.1 (81.9-82.5)         |
+| spoonbill + goose | 74.4 (73.1-76.3), unseen | 95.2 (94.5-95.6)         | 82.6 (82.2-83.2)         |
+| all three         | 96.1 (95.7-96.3)         | 96.0 (95.8-96.2)         | 81.8 (81.4-82.1)         |
+
+- Geese in training raise goose accuracy from 77.7% to about 82%, and send 31-44
+  of 150 swimming segments to water instead of none.
+- Adding a species costs the others at most about 2 points.
+- More species do not always carry over better: geese help spoonbill models on
+  gulls, and hurt gull models on spoonbills.
+
 ## Done
 
 - Labeled data: one pipeline, `starts.csv`, 4,338 segments
@@ -385,6 +411,8 @@ inactive. Swimming is never water and grooming is land active; per label in
 - Brent geese: labeled segments from video
   (`scripts/data/prepare_brent_goose_data.py`), and the species-heads models
   scored on them (`exps/eval_goose_heads.py`).
+- Three species: geese added to the species-heads models (exp222-230), every
+  model scored on every species (`exps/eval_species_transfer.py`).
 
 ## TODO
 
@@ -414,8 +442,10 @@ Both species, in one model:
 
 Brent geese:
 
-- **Swimming and grooming.** Swimming is never water and grooming is land
-  active. Add the goose as a third species with its own fine head and train.
+- **Swimming and grooming.** With geese in training, about a quarter of goose
+  swimming goes to water (exp222-224); grooming is still mostly land active. All
+  swimming comes from one goose on one day, 9 Oct 2024: more swimming from other
+  birds would help.
 
 Gulls:
 

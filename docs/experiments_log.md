@@ -10,6 +10,36 @@ Accuracies are valid accuracy in %, unless noted; `tr-val` gives train then
 valid. A trailing `hash:...` is the git commit the run was made at. Numbering
 has gaps (runs that were abandoned or folded elsewhere). Newest entries first.
 
+## exp222-230: species-heads models with brent geese
+
+`scripts/train_species_heads.py`, rotation only, species token dropped for half
+the training segments, seeds 32984, 1234, 5678, `split_seed` 32984. All three
+species exp222-224 (7,193 parameters, 22,920 train segments), gull + goose
+exp225-227 (6,300, 18,352), spoonbill + goose exp228-230 (6,544, 19,020). Geese:
+the transition labels (`scripts/data/prepare_brent_goose_starts.py`), split by
+video, 28 train and 3 valid videos; Drinking, Antagonistic behaviour and
+Foraging (sitting) left out. About 2 min per run, stdout in
+`tensorboard/222_230.txt`. hash:5c01c20 plus the uncommitted changes. Scored by
+`exps/eval_species_transfer.py`, output in `results/species_transfer/`
+(`report.txt`, one confusion-matrix PNG per row). Table: `status.md`, Across
+species, coarse head.
+
+- Best epochs: 3922, 1903, 3287; 2996, 3975, 3747; 3154, 3362, 3799.
+- Geese in training raise goose coarse accuracy on the 3 valid videos from 77.7%
+  (gull + spoonbill, unseen) to 81.8-82.6%. On all 31 videos the unseen models
+  get 81.1% (`exps/eval_goose_heads.py`): the valid videos are harder.
+- Swimming to water, of 150 valid segments: 0, 0, 0 for exp216, 218, 220; 31,
+  42, 44 for exp222-224. The rest mostly land active.
+- Grooming to water with geese in training: 30-40 of 148 valid segments. A
+  guess: grooming on the water.
+- Unseen species: gull + spoonbill carry over to geese better than either alone,
+  77.7% against 71.7% and 74.7%. Geese added to gulls lower the transfer to
+  spoonbills, 89.8% to 86.1%; added to spoonbills they raise the transfer to
+  gulls, 69.6% to 74.4%, ranges overlapping.
+- Cost on the trained species: gull 96.9% alone, 95.1% with geese, 96.1% with
+  all three; spoonbill 96.0%, 95.2%, 96.0%.
+- Next: `status.md`, TODO, Brent geese.
+
 ## Brent geese: exp216-221 on goose segments (no new run)
 
 `exps/eval_goose_heads.py`: the species-heads models at epoch 4000, species

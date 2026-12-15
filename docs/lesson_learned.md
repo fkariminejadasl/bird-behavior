@@ -183,6 +183,24 @@ speed as truth, such as `exps/find_label_noise.py`, assumes that cut.
 
 ## Model and training
 
+### A species in training lifts its own coarse accuracy; another can help or hurt (exp222-230)
+
+Every model on the valid split of every species (`status.md`, Across species,
+coarse head; `exps/eval_species_transfer.py`).
+
+- **A behaviour the other species lack stays wrong until it is trained.** Goose
+  swimming goes to water in 0 of 150 valid segments without geese in training,
+  31-44 with them. Goose coarse accuracy rises from 77.7% to 81.8-82.6%.
+- **More species is not always better for an unseen one.** Geese added to gulls
+  lower the transfer to spoonbills from 89.8% to 86.1%; added to spoonbills they
+  raise the transfer to gulls from 69.6% to 74.4%, ranges overlapping. Gull +
+  spoonbill carry over to geese better than either alone: 77.7% against 71.7%
+  and 74.7%.
+- **Score every model on the same segments.** An unseen species scored on all
+  its segments and a trained one on its valid split cannot be compared: for
+  geese, 81.1% on all 31 videos against 77.7% on the 3 valid videos, for the
+  same models.
+
 ### Rotation in training lets the coarse head carry to a neck collar (exp216-221 on geese)
 
 The species-heads models, trained on back tags of gulls and spoonbills, on brent

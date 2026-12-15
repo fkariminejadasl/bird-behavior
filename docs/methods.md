@@ -246,6 +246,10 @@ Then rules 7-9 apply, in `exps/eval_goose_heads.py`.
   the cross-entropy of the segment's own fine head. A species token, two
   constant input channels, is dropped for half of the training segments. drink,
   7 segments, is left out.
+- With brent geese, exp222-230: the same, with rotation, on all three species
+  (exp222-224), gull and goose (225-227), or spoonbill and goose (228-230),
+  chosen by `species_used`. Geese, transition labels, are split by video: 28
+  videos train, 3 valid. The full batch holds up to 22,920 train segments.
 - The set loss, by example. A gull SitStand segment has the set stand-rest,
   sit-alert, stand-alert, drink, and its loss is -log(p(stand-rest) +
   p(sit-alert) + p(stand-alert) + p(drink)). stand-rest 0.9 gives the same loss
