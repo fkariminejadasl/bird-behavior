@@ -365,8 +365,12 @@ epoch 4000, species token dropped, mean (min-max) of 3 seeds, all trained with
 rotation. Valid splits, the same for every model: gull 438 segments, spoonbill
 505 (79 fixes), goose 1781 (3 videos, transition labels). One species: exp199,
 201, 202 and exp206, 208, 209, fine class mapped to its group. Two or three
-species: exp216-230. Unseen: the model never saw that species. Confusion
-matrices: `results/species_transfer/<row>.png`.
+species: exp216-230. Unseen: the model never saw that species. Left out after
+the split, in training and here, as they have no coarse group: spoonbill drink
+(7 train segments) and goose Drinking, Antagonistic behaviour and Foraging
+(sitting), 509 of 16,742 segments, 466 train and 43 valid
+(`scripts/train_species_heads.py`). Confusion matrices:
+`results/species_transfer/<row>.png`.
 
 | trained on        | gull                     | spoonbill                | goose                    |
 | ----------------- | ------------------------ | ------------------------ | ------------------------ |

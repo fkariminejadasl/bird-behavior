@@ -17,8 +17,9 @@ the training segments, seeds 32984, 1234, 5678, `split_seed` 32984. All three
 species exp222-224 (7,193 parameters, 22,920 train segments), gull + goose
 exp225-227 (6,300, 18,352), spoonbill + goose exp228-230 (6,544, 19,020). Geese:
 the transition labels (`scripts/data/prepare_brent_goose_starts.py`), split by
-video, 28 train and 3 valid videos; Drinking, Antagonistic behaviour and
-Foraging (sitting) left out. About 2 min per run, stdout in
+video, 28 train and 3 valid videos. Left out after the split: goose Drinking,
+Antagonistic behaviour and Foraging (sitting), 466 train and 43 valid segments,
+and spoonbill drink, 7. About 2 min per run, stdout in
 `tensorboard/222_230.txt`. hash:5c01c20 plus the uncommitted changes. Scored by
 `exps/eval_species_transfer.py`, output in `results/species_transfer/`
 (`report.txt`, one confusion-matrix PNG per row). Table: `status.md`, Across

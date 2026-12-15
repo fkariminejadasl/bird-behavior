@@ -879,11 +879,12 @@ What each costs or buys, and why augmentation must stay on the train data:
   over every run.
 - `exps/eval_species_transfer.py`: every model on every species, at epoch 4000,
   token dropped: the single-species models (fine class mapped to its coarse
-  group) and the species-heads models trained on two or three species. A
-  species the model was trained on is scored on its valid split, one it never
-  saw on all its segments. Prints one table of coarse accuracy, trained on by
-  tested on, and draws per model the coarse confusion matrices, per species and
-  seed, in `results/species_transfer/`.
+  group) and the species-heads models trained on two or three species. Every
+  model is scored on the valid split of each species, the same segments for
+  all; "unseen" marks a species the model never saw. The labels left out in
+  training (`drop`) are left out here too. Prints one table of coarse accuracy,
+  trained on by tested on, and draws per model the coarse confusion matrices,
+  per species and seed, in `results/species_transfer/`.
 - `exps/spoonbill_data_stats.py`: counts the spoonbill data: records, fixes and
   data quality per file, the 20 Hz check, and segments per behaviour and per
   bird, with the bouts too short for one segment. Prints only; tables in
