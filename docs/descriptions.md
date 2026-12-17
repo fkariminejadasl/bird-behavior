@@ -492,7 +492,6 @@ videos. Received by email on 2026-11-30 and 2026-12-03, through SURF filesender
   Gravity is on the tag's x axis, not z as on the back tags of gulls and
   spoonbills. 1 g is 1044.0 counts for 240932, 961.4 for 370393 and 962.7 for
   370389 (`scripts/data/prepare_brent_goose_data.py`, one scale per tag).
-- `ACC/`: the first share, 12 tags. Not the right export; not used.
 - `Annotations/`: Jan labeled the videos in BORIS (Behavioral Observation
   Research Interactive Software), a video annotation tool. One .xlsx export per
   video, one row per START or STOP of a behaviour, in seconds from the video
