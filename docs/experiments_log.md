@@ -10,6 +10,33 @@ Accuracies are valid accuracy in %, unless noted; `tr-val` gives train then
 valid. A trailing `hash:...` is the git commit the run was made at. Numbering
 has gaps (runs that were abandoned or folded elsewhere). Newest entries first.
 
+## exp231-236: Jan's goose groups; the clean labels as a test
+
+`scripts/train_species_heads.py` as exp222-230, with the goose coarse groups of
+Jan's files (`COARSE_JAN`): Grooming, Drinking, Antagonistic behaviour and
+Foraging (sitting) land active, only spoonbill drink left out. Geese only
+exp231-233 (5,834 parameters, 14,918 train segments), all three species
+exp234-236 (7,376, 23,386). Seeds 32984, 1234, 5678. About 1 to 2.5 min per run,
+stdout in `tensorboard/231_236.txt`. hash:1fe4700 plus the uncommitted changes.
+Scored by `exps/eval_species_transfer.py`, `table` jan, output in
+`results/species_transfer_jan/`; and, with `table` first, the earlier models
+again with a goose clean column, in `results/species_transfer/`. Tables:
+`status.md`, Across species.
+
+- Asked after a meeting: is gull Boat the reason goose swimming fails, and are
+  the clean labels (Eldar) better?
+- In the goose valid video with swimming, the transition labels give 150
+  Swimming segments, the clean labels 20 Swimming and 141 Grooming: most
+  transition swimming there is grooming on the water.
+- Jan's category per behaviour (the "Behavioral category" column): Grooming,
+  Drinking, Antagonistic behaviour, both Foraging labels Active; Resting,
+  Sitting and Swimming Inactive; Walking and Flying Motion; Alert Alert.
+- Best epochs: 1646, 1783, 1973 (geese only); 1899, 1992, 3780 (all three).
+- Swimming to water, of 150 transition and 20 clean valid segments: geese only
+  38, 35, 36 and 8, 6, 7; all three 22, 27, 15 and 5, 5, 1.
+- Geese only on unseen species: gulls 48.7%, spoonbills 84.7%.
+- Next: `status.md`, TODO, Brent geese.
+
 ## exp222-230: species-heads models with brent geese
 
 `scripts/train_species_heads.py`, rotation only, species token dropped for half

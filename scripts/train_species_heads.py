@@ -78,6 +78,7 @@ COARSE = {
         "stand-other",
         "stand-shake-feathers",
         "Resting",
+        "Sitting",  # clean goose labels only
         "Alert",
         "Grooming",  # as spoonbill stand-preen
     ],
@@ -93,6 +94,17 @@ COARSE = {
         "Walking",
     ],
 }
+
+# The goose labels in Jan's categories, the "Behavioral category" column of his
+# files (exp231-236): Grooming, Drinking, Antagonistic behaviour and Foraging
+# (sitting) are Active, so land active, and no goose label is left out.
+COARSE_JAN = {g: [n for n in names if n != "Grooming"] for g, names in COARSE.items()}
+COARSE_JAN["land active"] += [
+    "Grooming",
+    "Drinking",
+    "Antagonistic behaviour",
+    "Foraging (sitting)",
+]
 
 
 def fine_classes(cfg, species):
@@ -323,6 +335,7 @@ def plot_tables(cfg, tables, title, path):
         figsize=(0.5 * sum(widths) + 6, 0.36 * sum(sizes) + 4),
         height_ratios=sizes,
         width_ratios=widths,
+        squeeze=False,  # a 2-D grid also for one species
         layout="constrained",
     )
     to_group = {n: g for g, names in cfg.coarse.items() for n in names}
@@ -451,18 +464,17 @@ if __name__ == "__main__":
     # 219, 221. exp222-230, with geese, rotation only: all three species in
     # 222-224, gull and goose in 225-227, spoonbill and goose in 228-230. Seeds
     # 32984, 1234, 5678; split_seed stays 32984, so each species keeps one split.
-    three, gull_goose = ["gull", "spoonbill", "goose"], ["gull", "goose"]
-    spoon_goose = ["spoonbill", "goose"]
+    # exp231-236: the goose groups of Jan (COARSE_JAN), only drink left out:
+    # geese only in 231-233, all three species in 234-236.
+    three = ["gull", "spoonbill", "goose"]
+    jan = {"coarse": COARSE_JAN, "drop": ["drink"]}
     experiments = [
-        {"exp": 222, "species_used": three},
-        {"exp": 223, "species_used": three, "seed": 1234},
-        {"exp": 224, "species_used": three, "seed": 5678},
-        {"exp": 225, "species_used": gull_goose},
-        {"exp": 226, "species_used": gull_goose, "seed": 1234},
-        {"exp": 227, "species_used": gull_goose, "seed": 5678},
-        {"exp": 228, "species_used": spoon_goose},
-        {"exp": 229, "species_used": spoon_goose, "seed": 1234},
-        {"exp": 230, "species_used": spoon_goose, "seed": 5678},
+        {"exp": 231, "species_used": ["goose"], **jan},
+        {"exp": 232, "species_used": ["goose"], "seed": 1234, **jan},
+        {"exp": 233, "species_used": ["goose"], "seed": 5678, **jan},
+        {"exp": 234, "species_used": three, **jan},
+        {"exp": 235, "species_used": three, "seed": 1234, **jan},
+        {"exp": 236, "species_used": three, "seed": 5678, **jan},
     ]
 
     configs = [

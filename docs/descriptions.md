@@ -493,12 +493,14 @@ videos. Received by email on 2026-11-30 and 2026-12-03, through SURF filesender
   spoonbills. 1 g is 1044.0 counts for 240932, 961.4 for 370393 and 962.7 for
   370389 (`scripts/data/prepare_brent_goose_data.py`, one scale per tag).
 - `ACC/`: the first share, 12 tags. Not the right export; not used.
-- `Annotations/`: one .xlsx per video, one row per START or STOP of a
-  behaviour, in seconds from the video start. The video start is in the
-  observation id, in CEST: UTC is video time minus 2 h. The clean files are
-  those Jan used: only the clear part of a behaviour, for example only head-down
-  foraging. `With transition moments (not used)/` holds his first version,
-  which labels nearly the whole video, the moments between behaviours too.
+- `Annotations/`: Jan labeled the videos in BORIS (Behavioral Observation
+  Research Interactive Software), a video annotation tool. One .xlsx export per
+  video, one row per START or STOP of a behaviour, in seconds from the video
+  start. The video start is in the observation id, in CEST: UTC is video time
+  minus 2 h. The clean files are those Jan used: only the clear part of a
+  behaviour, for example only head-down foraging.
+  `With transition moments (not used)/` holds his first version, which labels
+  nearly the whole video, the moments between behaviours too.
 - Quirks, handled in the script:
   - File names with a typo, so the time is taken from the observation id
     inside: `9-10-2024 16.52.39.96 wTT Swimming.xlsx` (the video is 16.56.39.96)
@@ -731,7 +733,9 @@ device_id, date_time,index,groun_truth label,imu_x,imu_y,imu_z,gps_m/s,label,con
   `species_used` picks the species of a run, with one token channel each:
   gull and spoonbill (exp216-221), or with brent geese (exp222-230). Geese are
   split by video, and their Drinking, Antagonistic behaviour and Foraging
-  (sitting) are left out after the split, as drink.
+  (sitting) are left out after the split, as drink. exp231-236 use
+  `COARSE_JAN` instead, the categories of Jan's files: those four and Grooming
+  are land active, and only drink is left out.
 - `scripts/train.py`: the older supervised training script.
 - `scripts/train_sup_contrastive.py`: supervised classification plus a
   supervised contrastive loss (`SupConLoss`, `contrast_mode="one"`) on the
@@ -882,9 +886,12 @@ What each costs or buys, and why augmentation must stay on the train data:
   group) and the species-heads models trained on two or three species. Every
   model is scored on the valid split of each species, the same segments for
   all; "unseen" marks a species the model never saw. The labels left out in
-  training (`drop`) are left out here too. Prints one table of coarse accuracy,
-  trained on by tested on, and draws per model the coarse confusion matrices,
-  per species and seed, in `results/species_transfer/`.
+  training (`drop`) are left out here too. A fourth test set, goose clean, is
+  the clean labels of the goose valid videos. `table` picks the goose groups:
+  first (`COARSE`, exp222-230) or jan (`COARSE_JAN`, exp231-236). Prints one
+  table of coarse accuracy, trained on by tested on, and draws per model the
+  coarse confusion matrices, per test set and seed, in
+  `results/species_transfer/` or `results/species_transfer_jan/`.
 - `exps/spoonbill_data_stats.py`: counts the spoonbill data: records, fixes and
   data quality per file, the 20 Hz check, and segments per behaviour and per
   bird, with the bouts too short for one segment. Prints only; tables in

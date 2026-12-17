@@ -22,6 +22,36 @@ reasons in [lesson_learned.md](lesson_learned.md), and what each script does in
   rotation, split by fix (exp207, exp210, exp211): 93.27-94.65% of 505 valid
   segments at epoch 4000 (`exps/eval_spoonbill.py`).
 
+## Data overview
+
+Labeled data, in segments of 20 records (1 s). Details per dataset:
+`descriptions.md`, Data.
+
+| dataset           | file                          | segments | labels | birds              | split, train / valid segments           |
+| ----------------- | ----------------------------- | -------- | ------ | ------------------ | --------------------------------------- |
+| gull              | `starts.csv`                  | 4,338    | 9      | 19 gulls           | per segment: 3,900 / 438                |
+| spoonbill         | `spoonbill_starts.csv`        | 5,080    | 14     | 9 spoonbills       | by fix: 4,575 / 505                     |
+| goose, transition | `brent_goose_starts.csv`      | 16,742   | 10     | 3 geese, 31 videos | by video: 14,918 / 1,824 (28 / 3)       |
+| goose, clean      | `brent_goose_segments_v2.csv` | 2,815    | 8      | 3 geese, 9 videos  | not trained on; test only, 217 segments |
+
+- **Goose, two label sets from Jan,** both labeled from video in BORIS, a video
+  annotation tool. Clean is a careful part of the same videos, not the same data
+  with better labels: only 9 of the 31 videos, and in them only the clear part
+  of each behaviour. Segments, transition / clean: Foraging (standing/walking)
+  11,353 / 1,636, Resting 1,700 / 293, Walking 1,267 / 308, Grooming 860 / 270,
+  Swimming 676 / 92, Sitting 0 / 188, Flying 152 / 24, Alert 225 / 0,
+  Antagonistic behaviour 389 / 0, Drinking 93 / 4, Foraging (sitting) 27 / 0
+  (`scripts/data/prepare_brent_goose_data.py`). The 9 clean videos were counted
+  once; no script prints them.
+- **Every goose model so far is trained on the transition labels** (exp222-236).
+  The clean labels are used only as a test, in the 3 goose valid videos: 217
+  segments, from the 2 of them that have clean labels
+  (`exps/eval_species_transfer.py`).
+- **Open: the goose coarse groups.** The coarse output has 4 groups for every
+  species: fly, water, land inactive, land active. Jan's categories (Active,
+  Inactive, Alert, Motion) are different, so some goose labels are placed by us
+  (`COARSE` and `COARSE_JAN` of `scripts/train_species_heads.py`).
+
 ## How the numbers are measured
 
 Data and split:
@@ -369,23 +399,63 @@ species: exp216-230. Unseen: the model never saw that species. Left out after
 the split, in training and here, as they have no coarse group: spoonbill drink
 (7 train segments) and goose Drinking, Antagonistic behaviour and Foraging
 (sitting), 509 of 16,742 segments, 466 train and 43 valid
-(`scripts/train_species_heads.py`). Confusion matrices:
-`results/species_transfer/<row>.png`.
+(`scripts/train_species_heads.py`). Goose, clean: Jan's clean labels of the same
+goose videos, 213 segments in 2 of the 3 (the third has none), 141 of them
+Grooming. Confusion matrices: `results/species_transfer/<row>.png`.
 
-| trained on        | gull                     | spoonbill                | goose                    |
-| ----------------- | ------------------------ | ------------------------ | ------------------------ |
-| gull              | 96.9 (96.3-97.3)         | 89.8 (89.3-90.3), unseen | 71.7 (70.7-73.2), unseen |
-| spoonbill         | 69.6 (65.1-73.5), unseen | 96.0 (95.6-96.2)         | 74.7 (73.6-75.5), unseen |
-| gull + spoonbill  | 97.0 (96.6-97.3)         | 96.4 (96.2-96.6)         | 77.7 (76.9-78.1), unseen |
-| gull + goose      | 95.1 (94.5-95.7)         | 86.1 (84.4-88.7), unseen | 82.1 (81.9-82.5)         |
-| spoonbill + goose | 74.4 (73.1-76.3), unseen | 95.2 (94.5-95.6)         | 82.6 (82.2-83.2)         |
-| all three         | 96.1 (95.7-96.3)         | 96.0 (95.8-96.2)         | 81.8 (81.4-82.1)         |
+| trained on        | gull                     | spoonbill                | goose                    | goose, clean             |
+| ----------------- | ------------------------ | ------------------------ | ------------------------ | ------------------------ |
+| gull              | 96.9 (96.3-97.3)         | 89.8 (89.3-90.3), unseen | 71.7 (70.7-73.2), unseen | 16.3 (16.0-16.4), unseen |
+| spoonbill         | 69.6 (65.1-73.5), unseen | 96.0 (95.6-96.2)         | 74.7 (73.6-75.5), unseen | 24.3 (23.9-24.4), unseen |
+| gull + spoonbill  | 97.0 (96.6-97.3)         | 96.4 (96.2-96.6)         | 77.7 (76.9-78.1), unseen | 18.8 (17.8-19.2), unseen |
+| gull + goose      | 95.1 (94.5-95.7)         | 86.1 (84.4-88.7), unseen | 82.1 (81.9-82.5)         | 24.3 (23.9-24.9)         |
+| spoonbill + goose | 74.4 (73.1-76.3), unseen | 95.2 (94.5-95.6)         | 82.6 (82.2-83.2)         | 23.6 (22.1-26.3)         |
+| all three         | 96.1 (95.7-96.3)         | 96.0 (95.8-96.2)         | 81.8 (81.4-82.1)         | 23.8 (22.5-24.4)         |
 
 - Geese in training raise goose accuracy from 77.7% to about 82%, and send 31-44
   of 150 swimming segments to water instead of none.
 - Adding a species costs the others at most about 2 points.
 - More species do not always carry over better: geese help spoonbill models on
   gulls, and hurt gull models on spoonbills.
+- The clean goose column is low because Grooming, expected land inactive here,
+  goes to land active: Jan's own files call Grooming Active (next table).
+
+### Across species, coarse head, Jan's goose groups
+
+The same, with the goose coarse groups of Jan's files (`COARSE_JAN` of
+`scripts/train_species_heads.py`): Grooming, Drinking, Antagonistic behaviour
+and Foraging (sitting) land active, so no goose label is left out: goose 1824
+valid segments, goose clean 217. New runs: geese only exp231-233, all three
+exp234-236; "all three, first groups" is exp222-224, scored by these groups
+(`exps/eval_species_transfer.py`, `table` jan). Confusion matrices:
+`results/species_transfer_jan/<row>.png`.
+
+| trained on              | gull                     | spoonbill                | goose                    | goose, clean             |
+| ----------------------- | ------------------------ | ------------------------ | ------------------------ | ------------------------ |
+| gull                    | 96.9 (96.3-97.3)         | 89.8 (89.3-90.3), unseen | 77.8 (76.6-79.2), unseen | 62.5 (60.4-65.4), unseen |
+| spoonbill               | 69.6 (65.1-73.5), unseen | 96.0 (95.6-96.2)         | 80.6 (78.8-81.5), unseen | 71.9 (70.0-73.7), unseen |
+| gull + spoonbill        | 97.0 (96.6-97.3)         | 96.4 (96.2-96.6)         | 84.5 (83.4-85.0), unseen | 71.1 (69.6-73.3), unseen |
+| all three, first groups | 96.1 (95.7-96.3)         | 96.0 (95.8-96.2)         | 86.9 (86.6-87.3)         | 63.1 (60.8-67.7)         |
+| goose                   | 48.7 (48.6-48.9), unseen | 84.7 (83.8-85.3), unseen | 87.5 (87.3-87.8)         | 63.7 (62.2-65.4)         |
+| all three               | 95.7 (95.4-95.9)         | 95.9 (95.8-96.0)         | 88.2 (87.9-88.5)         | 70.8 (70.0-71.4)         |
+
+Swimming segments given water, of the 150 transition and the 20 clean ones in
+the goose valid videos, per run (from the confusion matrices):
+
+| trained on                        | transition, of 150 | clean, of 20 |
+| --------------------------------- | ------------------ | ------------ |
+| gull + spoonbill (216, 218, 220)  | 0, 0, 0            | 0, 0, 0      |
+| all three, first groups (222-224) | 31, 42, 44         | 9, 7, 10     |
+| all three (234-236)               | 22, 27, 15         | 5, 5, 1      |
+| goose (231-233)                   | 38, 35, 36         | 8, 6, 7      |
+
+- With Jan's groups, all three species score highest on geese, 88.2%, and keep
+  gulls and spoonbills at 96%.
+- Geese alone give the most swimming to water, yet only about a quarter: gull
+  and spoonbill water (still floats, boats) pulls goose swimming away, but the
+  goose swimming data itself is the larger limit.
+- The clean goose test set is too small and one-sided to rank models: 217
+  segments, 141 of them Grooming, mostly on the water.
 
 ## Done
 
@@ -417,6 +487,8 @@ the split, in training and here, as they have no coarse group: spoonbill drink
   scored on them (`exps/eval_goose_heads.py`).
 - Three species: geese added to the species-heads models (exp222-230), every
   model scored on every species (`exps/eval_species_transfer.py`).
+- Jan's goose groups and the clean labels as a test: geese only and all three
+  (exp231-236).
 
 ## TODO
 
@@ -446,10 +518,12 @@ Both species, in one model:
 
 Brent geese:
 
-- **Swimming and grooming.** With geese in training, about a quarter of goose
-  swimming goes to water (exp222-224); grooming is still mostly land active. All
-  swimming comes from one goose on one day, 9 Oct 2024: more swimming from other
-  birds would help.
+- **Swimming.** Even geese alone give only about a quarter of goose swimming to
+  water (exp231-233). All swimming comes from one goose on one morning, 9 Oct
+  2024, and much transition "swimming" is grooming on the water: ask for clean
+  swimming labels of other geese and days.
+- **Without gull Boat.** All three species without Boat, if more swimming data
+  is not coming: a test of the pull of gull water on goose swimming.
 
 Gulls:
 

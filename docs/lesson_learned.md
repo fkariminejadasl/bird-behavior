@@ -183,6 +183,25 @@ speed as truth, such as `exps/find_label_noise.py`, assumes that cut.
 
 ## Model and training
 
+### The coarse groups decide what counts as wrong, and the transition labels hide grooming on water (exp222-236)
+
+`exps/eval_species_transfer.py`; tables in `status.md`, Across species.
+
+- **Read the annotator's own categories first.** Jan's files call Grooming
+  Active; the models called it land active, and my grouping counted that wrong.
+  Scored by his groups, the same models (exp222-224) get 86.9% on geese instead
+  of 81.8%; his groups also score 43 more segments, of the three labels left out
+  before.
+- **A label set can hide a behaviour.** In the goose valid video with swimming,
+  the transition labels give 150 Swimming segments, the clean labels 20 Swimming
+  and 141 Grooming. Check a weak class against the careful labels before blaming
+  the model.
+- **Water is a place, active is a behaviour.** A goose grooming on the water is
+  both, and groups that mix the two have no right answer for it.
+- **The other species' water pulls goose swimming away, but less than the data
+  limits it.** Geese alone give 35-38 of 150 swimming segments to water, all
+  three species 15-27, gull + spoonbill none.
+
 ### A species in training lifts its own coarse accuracy; another can help or hurt (exp222-230)
 
 Every model on the valid split of every species (`status.md`, Across species,

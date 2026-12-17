@@ -252,6 +252,9 @@ Then rules 7-9 apply, in `exps/eval_goose_heads.py`.
   videos train, 3 valid. Goose Drinking, Antagonistic behaviour and Foraging
   (sitting), 509 segments, are left out after the split, as drink. The full
   batch holds up to 22,920 train segments.
+- Jan's goose groups, exp231-236: the same, but with the coarse groups of Jan's
+  files (`COARSE_JAN`), so those four goose labels are land active and only
+  drink is left out. Geese only (exp231-233) or all three species (234-236).
 - The set loss, by example. A gull SitStand segment has the set stand-rest,
   sit-alert, stand-alert, drink, and its loss is -log(p(stand-rest) +
   p(sit-alert) + p(stand-alert) + p(drink)). stand-rest 0.9 gives the same loss
