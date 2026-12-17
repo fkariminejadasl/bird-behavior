@@ -27,13 +27,23 @@ reasons in [lesson_learned.md](lesson_learned.md), and what each script does in
 Labeled data, in segments of 20 records (1 s). Details per dataset:
 `descriptions.md`, Data.
 
-| dataset           | file                          | segments | labels | birds              | split, train / valid segments           |
-| ----------------- | ----------------------------- | -------- | ------ | ------------------ | --------------------------------------- |
-| gull              | `starts.csv`                  | 4,338    | 9      | 19 gulls           | per segment: 3,900 / 438                |
-| spoonbill         | `spoonbill_starts.csv`        | 5,080    | 14     | 9 spoonbills       | by fix: 4,575 / 505                     |
-| goose, transition | `brent_goose_starts.csv`      | 16,742   | 10     | 3 geese, 31 videos | by video: 14,918 / 1,824 (28 / 3)       |
-| goose, clean      | `brent_goose_segments_v2.csv` | 2,815    | 8      | 3 geese, 9 videos  | not trained on; test only, 217 segments |
+| dataset           | file                          | segments | labels | birds              | tag                   | split, train / valid segments           |
+| ----------------- | ----------------------------- | -------- | ------ | ------------------ | --------------------- | --------------------------------------- |
+| gull              | `starts.csv`                  | 4,338    | 9      | 19 gulls           | UvA-BiTS, back        | per segment: 3,900 / 438                |
+| spoonbill         | `spoonbill_starts.csv`        | 5,080    | 14     | 9 spoonbills       | UvA-BiTS, back        | by fix: 4,575 / 505                     |
+| goose, transition | `brent_goose_starts.csv`      | 16,742   | 10     | 3 geese, 31 videos | Ornitela, neck collar | by video: 14,918 / 1,824 (28 / 3)       |
+| goose, clean      | `brent_goose_segments_v2.csv` | 2,815    | 8      | 3 geese, 9 videos  | Ornitela, neck collar | not trained on; test only, 217 segments |
 
+- **Tags.** Ornitela x and y are swapped to the UvA-BiTS axes
+  (`docs/methods.md`, Ornitela data, rule 4), so the goose data is swapped. The
+  spoonbills carry UvA-BiTS tags (Lok et al. 2023), so no swap; for the one
+  begging juvenile, 6381, the tag type is not stated in the files we have.
+- **Goose scripts, in order:** `scripts/data/prepare_brent_goose_data.py` turns
+  Jan's files into `brent_goose_segments_v2.csv` (both label sets);
+  `scripts/data/prepare_brent_goose_starts.py` turns its transition labels into
+  the training file `brent_goose_starts.csv`; then
+  `scripts/train_species_heads.py` and `exps/eval_species_transfer.py`. Details:
+  `descriptions.md`, Brent goose data.
 - **Goose, two label sets from Jan,** both labeled from video in BORIS, a video
   annotation tool. Clean is a careful part of the same videos, not the same data
   with better labels: only 9 of the 31 videos, and in them only the clear part

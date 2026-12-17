@@ -44,7 +44,7 @@ Tags per study, and how `starts.csv` matches the published Movebank data: Labele
 - `scripts/data/prepare_spoonbill_data.py` — the spoonbill training file, `spoonbill_starts.csv`: 5080 complete segments, 14 labels. Spoonbill data, Training file
 - Spoonbill to gull label map, an ecologist's table: Spoonbill data, Spoonbill to gull labels
 - `scripts/data/prepare_brent_goose_data.py` — brent goose segments from video labels: 19,557 segments, 3 geese, two label sets. Brent goose data, below
-- `scripts/data/prepare_brent_goose_starts.py` — the goose training file in the `starts.csv` format: the transition labels, the video in place of the fix
+- `scripts/data/prepare_brent_goose_starts.py` — the goose training file in the `starts.csv` format, run after `prepare_brent_goose_data.py`: the transition labels, the video in place of the fix
 
 ## Model
 
@@ -326,6 +326,10 @@ The values equal the published ones, up to the 1e-6 rounding. `IMU_x`, `IMU_y`, 
 
 Eurasian spoonbill data, in `/home/fatemeh/Downloads/bird/data/spoonbill`. Terms as in Terms, above.
 
+Tags: UvA-BiTS on the back, as the gulls (Lok et al. 2023, Methods), so x and y
+are not swapped. For the begging juvenile 6381 (Lok et al. 2025) the tag type is
+not stated in the files we have.
+
 - Paper: Lok et al. 2023, Prey ingestion rates revealed by back-mounted accelerometers in Eurasian spoonbills, Animal Biotelemetry 11:5, [10.1186/s40317-022-00315-w](https://doi.org/10.1186/s40317-022-00315-w). Data: [doi.nioz.nl/dataset/7bbyd](https://doi.nioz.nl/dataset/7bbyd), with 10 videos left out here. Code: [zenodo.org/records/7541131](https://zenodo.org/records/7541131).
 - A second paper adds begging: Begging data, below.
 
@@ -492,6 +496,9 @@ videos. Received by email on 2026-11-30 and 2026-12-03, through SURF filesender
   Gravity is on the tag's x axis, not z as on the back tags of gulls and
   spoonbills. 1 g is 1044.0 counts for 240932, 961.4 for 370393 and 962.7 for
   370389 (`scripts/data/prepare_brent_goose_data.py`, one scale per tag).
+- The tags are Ornitela, so `prepare_brent_goose_data.py` swaps x and y to the
+  UvA-BiTS axes of the gull and spoonbill tags (`docs/methods.md`, Ornitela
+  data, rule 4).
 - `Annotations/`: Jan labeled the videos in BORIS (Behavioral Observation
   Research Interactive Software), a video annotation tool. One .xlsx export per
   video, one row per START or STOP of a behaviour, in seconds from the video
@@ -545,6 +552,19 @@ start to the segment's first record:
 - Jan switched each tag to continuous recording before filming. A tag takes
   new settings only when it connects, every 5-10 minutes, so some videos start
   before the continuous data, and some continuous data has no video.
+
+Scripts, in the order they run:
+
+1. `scripts/data/prepare_brent_goose_data.py`: Jan's tag files and annotations
+   to `brent_goose_segments_v2.csv`, both label sets, one row per record.
+2. `scripts/data/prepare_brent_goose_starts.py`: the transition labels of that
+   file to `brent_goose_starts.csv`, the training file, in the `starts.csv`
+   format.
+3. `scripts/train_species_heads.py`: the species-heads models with geese,
+   exp222-236.
+4. `exps/eval_species_transfer.py`: every model on every species, with the
+   clean labels as an extra test. `exps/eval_goose_heads.py`: the gull and
+   spoonbill models (exp216-221) on all goose segments.
 
 ### Previous data preparation (replaced)
 
