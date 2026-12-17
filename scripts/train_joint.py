@@ -251,7 +251,8 @@ def load_species(cfg, device):
             }
         n_tr, n_va = len(train), len(valid)
         print(f"{name}: {n_tr} train, {n_va} valid segments, {sp.data_file}")
-        check_split(cfg, sp, out[name]["valid"]["x"], y[valid], device)
+        if sp.check_exp is not None:  # None: no earlier model of this species
+            check_split(cfg, sp, out[name]["valid"]["x"], y[valid], device)
     return out
 
 

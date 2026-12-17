@@ -35,6 +35,7 @@ dependencies = [
     "wandb",
     "seaborn", # plotting
     "global-land-mask", # sea/land mask
+    "openpyxl", # pandas.read_excel of the brent goose annotation .xlsx files
 ]
 
 # pip install .[notebook]

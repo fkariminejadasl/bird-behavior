@@ -43,6 +43,8 @@ Tags per study, and how `starts.csv` matches the published Movebank data: Labele
 - `exps/spoonbill_data_stats.py` — spoonbill data (Lok et al.): 4718 segments, 13 behaviours, 8 birds; begging data: 436 segments, one bird. Spoonbill data, below
 - `scripts/data/prepare_spoonbill_data.py` — the spoonbill training file, `spoonbill_starts.csv`: 5080 complete segments, 14 labels. Spoonbill data, Training file
 - Spoonbill to gull label map, an ecologist's table: Spoonbill data, Spoonbill to gull labels
+- `scripts/data/prepare_brent_goose_data.py` — brent goose segments from video labels: 19,557 segments, 3 geese, two label sets. Brent goose data, below
+- `scripts/data/prepare_brent_goose_starts.py` — the goose training file in the `starts.csv` format, run after `prepare_brent_goose_data.py`: the transition labels, the video in place of the fix
 
 ## Model
 
@@ -51,7 +53,7 @@ Tags per study, and how `starts.csv` matches the published Movebank data: Labele
 - `scripts/batch_train_supervised.py` — training; several configs in one run
 - `scripts/train_joint.py` — one model on gulls and spoonbills: 18 joint classes, each label a set of them, or 23, one per label
 - `behavior/model.py::BirdModelSpeciesHeads` — that trunk with a species token and one head per task, **6,666 params** (7 channels, heads 4, 9, 13)
-- `scripts/train_species_heads.py` — one model on both species: a coarse head, a fine head per species, a species token
+- `scripts/train_species_heads.py` — one model on two or three species (gull, spoonbill, goose): a coarse head, a fine head per species, a species token
 - `behavior/data_augmentation.py` — per-segment `(T, C)` and batched `Batch*` `(N, C, T)`
 
 ## Eval
@@ -68,6 +70,8 @@ Tags per study, and how `starts.csv` matches the published Movebank data: Labele
 - `exps/eval_cross_species.py` — each species' model on the other's data, scored by the label map
 - `exps/eval_joint.py` — the joint models beside the single-species ones, on the same valid splits
 - `exps/eval_species_heads.py` — the species-heads models beside the single-species ones, fine and coarse
+- `exps/eval_goose_heads.py` — the species-heads models on the brent goose segments: coarse group per goose label, confusion matrices
+- `exps/eval_species_transfer.py` — every model on every species, seen or unseen: one coarse accuracy table, confusion matrices
 
 Visual:
 
@@ -322,6 +326,10 @@ The values equal the published ones, up to the 1e-6 rounding. `IMU_x`, `IMU_y`, 
 
 Eurasian spoonbill data, in `/home/fatemeh/Downloads/bird/data/spoonbill`. Terms as in Terms, above.
 
+Tags: UvA-BiTS on the back, as the gulls (Lok et al. 2023, Methods), so x and y
+are not swapped. For the begging juvenile 6381 (Lok et al. 2025) the tag type is
+not stated in the files we have.
+
 - Paper: Lok et al. 2023, Prey ingestion rates revealed by back-mounted accelerometers in Eurasian spoonbills, Animal Biotelemetry 11:5, [10.1186/s40317-022-00315-w](https://doi.org/10.1186/s40317-022-00315-w). Data: [doi.nioz.nl/dataset/7bbyd](https://doi.nioz.nl/dataset/7bbyd), with 10 videos left out here. Code: [zenodo.org/records/7541131](https://zenodo.org/records/7541131).
 - A second paper adds begging: Begging data, below.
 
@@ -472,6 +480,91 @@ Pecking, Mixed Manouvre. Copied into
   rest and alert: alike in posture, different in meaning. Asked later, in
   November 2026, she said gulls do not have rest and alert as separate
   behaviours.
+
+### Brent goose data
+
+Brent geese (*Branta bernicla*) filmed by Jan Geisler (NIOO), who labeled the
+videos. Received by email on 2026-11-30 and 2026-12-03, through SURF filesender
+(links in the emails, they expire). As released, in
+`/home/fatemeh/Downloads/bird/data/brent_goose`.
+
+- Three geese, each with an Ornitela neck collar. Bird (colour ring) and tag:
+  wTT 240932, filmed 9-17 Oct 2024; wUP 370393 and wY0 370389, filmed 15 Oct
+  2025 (`ACC_correct/match_tag_bird.txt`).
+- `ACC_correct/`: the three tags, raw counts, 20 Hz, UTC. Continuous recording
+  while filming, otherwise one burst of 20 records every 5 minutes or more.
+  Gravity is on the tag's x axis, not z as on the back tags of gulls and
+  spoonbills. 1 g is 1044.0 counts for 240932, 961.4 for 370393 and 962.7 for
+  370389 (`scripts/data/prepare_brent_goose_data.py`, one scale per tag).
+- The tags are Ornitela, so `prepare_brent_goose_data.py` swaps x and y to the
+  UvA-BiTS axes of the gull and spoonbill tags (`docs/methods.md`, Ornitela
+  data, rule 4).
+- `Annotations/`: Jan labeled the videos in BORIS (Behavioral Observation
+  Research Interactive Software), a video annotation tool. One .xlsx export per
+  video, one row per START or STOP of a behaviour, in seconds from the video
+  start. The video start is in the observation id, in CEST: UTC is video time
+  minus 2 h. The clean files are those Jan used: only the clear part of a
+  behaviour, for example only head-down foraging.
+  `With transition moments (not used)/` holds his first version, which labels
+  nearly the whole video, the moments between behaviours too.
+- Quirks, handled in the script:
+  - File names with a typo, so the time is taken from the observation id
+    inside: `9-10-2024 16.52.39.96 wTT Swimming.xlsx` (the video is 16.56.39.96)
+    and `17-10-2025 16.52.22.74 wTT.xlsx` (the video is of 2024).
+  - Two hand-typed files, the stop time x1000 or more:
+    `15-10-2025 12.59.28.00 wY0 FLYING.xlsx` and
+    `15-10-2025 16.56.20.00 wY0 FLYING.xlsx`. Read as one flight, from 0 to the
+    observation duration, 14 s and 47 s.
+  - `15-10-2025 13.38.01.90 wY0 ForagingGrooming.xlsx` holds two observations of
+    one video: sitting at 0-6.36 s, and the rest.
+
+Segments of 20 records per label, cut from the first record of each bout
+(`scripts/data/prepare_brent_goose_data.py`), in
+`/home/fatemeh/Downloads/bird/data/brent_goose_final/brent_goose_segments_v2.csv`,
+one row per record. `time_utc` is the record time, `video_start_cest` the
+video start in Dutch summer time, and `video_s` the seconds from the video
+start to the segment's first record:
+
+| label                       | clean    | transition |
+| --------------------------- | -------- | ---------- |
+| Foraging (standing/walking) | 1636     | 11353      |
+| Resting                     | 293      | 1700       |
+| Walking                     | 308      | 1267       |
+| Grooming                    | 270      | 860        |
+| Swimming                    | 92       | 676        |
+| Sitting                     | 188      | 0          |
+| Flying                      | 24       | 152        |
+| Alert                       | 0        | 225        |
+| Antagonistic behaviour      | 0        | 389        |
+| Drinking                    | 4        | 93         |
+| Foraging (sitting)          | 0        | 27         |
+| **total**                   | **2815** | **16742**  |
+
+- The two sets are two versions of the labels, not two samples. All 11 clean
+  files have a transition file of the same video; the other 23 transition files
+  have no clean version. Where both label a moment, it is in both sets.
+- The clock: each video starts with the time of an internet clock spoken into
+  the camera, in Dutch time, so UTC is video time - 2 h on every filming day
+  (summer time ended on 27 Oct 2024). Sliding the labels over the signal gives
+  the same, within 1 s, on 15-17 Oct 2024 and 15 Oct 2025 (scratch scripts, no
+  script in the repo). On 9 Oct 2024 there is too little continuous data to
+  check it this way.
+- Jan switched each tag to continuous recording before filming. A tag takes
+  new settings only when it connects, every 5-10 minutes, so some videos start
+  before the continuous data, and some continuous data has no video.
+
+Scripts, in the order they run:
+
+1. `scripts/data/prepare_brent_goose_data.py`: Jan's tag files and annotations
+   to `brent_goose_segments_v2.csv`, both label sets, one row per record.
+2. `scripts/data/prepare_brent_goose_starts.py`: the transition labels of that
+   file to `brent_goose_starts.csv`, the training file, in the `starts.csv`
+   format.
+3. `scripts/train_species_heads.py`: the species-heads models with geese,
+   exp222-236.
+4. `exps/eval_species_transfer.py`: every model on every species, with the
+   clean labels as an extra test. `exps/eval_goose_heads.py`: the gull and
+   spoonbill models (exp216-221) on all goose segments.
 
 ### Previous data preparation (replaced)
 
@@ -656,6 +749,12 @@ device_id, date_time,index,groun_truth label,imu_x,imu_y,imu_z,gps_m/s,label,con
   model also runs on an unknown species. drink is left out after the split; both
   valid sets stay those of the single-species models. Writes accuracies and a
   confusion matrix per checkpoint, split and token in `failed/<exp>_heads/`.
+  `species_used` picks the species of a run, with one token channel each:
+  gull and spoonbill (exp216-221), or with brent geese (exp222-230). Geese are
+  split by video, and their Drinking, Antagonistic behaviour and Foraging
+  (sitting) are left out after the split, as drink. exp231-236 use
+  `COARSE_JAN` instead, the categories of Jan's files: those four and Grooming
+  are land active, and only drink is left out.
 - `scripts/train.py`: the older supervised training script.
 - `scripts/train_sup_contrastive.py`: supervised classification plus a
   supervised contrastive loss (`SupConLoss`, `contrast_mode="one"`) on the
@@ -719,6 +818,10 @@ What each costs or buys, and why augmentation must stay on the train data:
   `behavior/data_processing.py` (Labeled data, above).
 - `scripts/data/get_data_gull_20.py`, `scripts/data/get_data_gull_cp_60.py`:
   download the unlabeled data (Unlabeled data, above).
+- `scripts/data/prepare_brent_goose_starts.py`: writes the goose training file
+  in the `starts.csv` format, from the transition labels of
+  `prepare_brent_goose_data.py`. The video start in UTC takes the place of the
+  fix time, so a split by fix keeps each video whole. Codes: `GOOSE_NAMES`.
 - `scripts/data/prepare_spoonbill_data.py`: writes the spoonbill training file
   from both spoonbill datasets, in the `starts.csv` format. Cuts segments with
   `exps/spoonbill_data_stats.py::cut_segments` and keeps only complete ones.
@@ -797,6 +900,17 @@ What each costs or buys, and why augmentation must stay on the train data:
   coarse accuracy maps its prediction to its group), F1 per label, and each
   species read through the other species' fine head, for the labels in `track`
   over every run.
+- `exps/eval_species_transfer.py`: every model on every species, at epoch 4000,
+  token dropped: the single-species models (fine class mapped to its coarse
+  group) and the species-heads models trained on two or three species. Every
+  model is scored on the valid split of each species, the same segments for
+  all; "unseen" marks a species the model never saw. The labels left out in
+  training (`drop`) are left out here too. A fourth test set, goose clean, is
+  the clean labels of the goose valid videos. `table` picks the goose groups:
+  first (`COARSE`, exp222-230) or jan (`COARSE_JAN`, exp231-236). Prints one
+  table of coarse accuracy, trained on by tested on, and draws per model the
+  coarse confusion matrices, per test set and seed, in
+  `results/species_transfer/` or `results/species_transfer_jan/`.
 - `exps/spoonbill_data_stats.py`: counts the spoonbill data: records, fixes and
   data quality per file, the 20 Hz check, and segments per behaviour and per
   bird, with the bouts too short for one segment. Prints only; tables in

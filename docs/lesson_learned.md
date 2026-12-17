@@ -183,6 +183,61 @@ speed as truth, such as `exps/find_label_noise.py`, assumes that cut.
 
 ## Model and training
 
+### The coarse groups decide what counts as wrong, and the transition labels hide grooming on water (exp222-236)
+
+`exps/eval_species_transfer.py`; tables in `status.md`, Across species.
+
+- **Read the annotator's own categories first.** Jan's files call Grooming
+  Active; the models called it land active, and my grouping counted that wrong.
+  Scored by his groups, the same models (exp222-224) get 86.9% on geese instead
+  of 81.8%; his groups also score 43 more segments, of the three labels left out
+  before.
+- **A label set can hide a behaviour.** In the goose valid video with swimming,
+  the transition labels give 150 Swimming segments, the clean labels 20 Swimming
+  and 141 Grooming. Check a weak class against the careful labels before blaming
+  the model.
+- **Water is a place, active is a behaviour.** A goose grooming on the water is
+  both, and groups that mix the two have no right answer for it.
+- **The other species' water pulls goose swimming away, but less than the data
+  limits it.** Geese alone give 35-38 of 150 swimming segments to water, all
+  three species 15-27, gull + spoonbill none.
+
+### A species in training lifts its own coarse accuracy; another can help or hurt (exp222-230)
+
+Every model on the valid split of every species (`status.md`, Across species,
+coarse head; `exps/eval_species_transfer.py`).
+
+- **A behaviour the other species lack stays wrong until it is trained.** Goose
+  swimming goes to water in 0 of 150 valid segments without geese in training,
+  31-44 with them. Goose coarse accuracy rises from 77.7% to 81.8-82.6%.
+- **More species is not always better for an unseen one.** Geese added to gulls
+  lower the transfer to spoonbills from 89.8% to 86.1%; added to spoonbills they
+  raise the transfer to gulls from 69.6% to 74.4%, ranges overlapping. Gull +
+  spoonbill carry over to geese better than either alone: 77.7% against 71.7%
+  and 74.7%.
+- **Score every model on the same segments.** An unseen species scored on all
+  its segments and a trained one on its valid split cannot be compared: for
+  geese, 81.1% on all 31 videos against 77.7% on the 3 valid videos, for the
+  same models.
+
+### Rotation in training lets the coarse head carry to a neck collar (exp216-221 on geese)
+
+The species-heads models, trained on back tags of gulls and spoonbills, on brent
+geese with neck collars, species token dropped (`status.md`, Brent geese).
+
+- **With rotation the coarse head carries over; without, it depends on the
+  seed.** Coarse accuracy on the clean goose labels: 73.2-74.6% with rotation,
+  27.7-73.4% without (`exps/eval_goose_heads.py`). On a neck collar gravity is
+  on another axis, and a model without rotation reads posture from the axes.
+- **A behaviour is learned as a signal, and a new tag place changes the
+  signal.** A swimming goose moves its neck, so it reads as land active, never
+  water: the models learned water from still gulls. Grooming moves the head and
+  reads as land active, where spoonbill preening is land inactive.
+- **The speed channel did not decide the coarse group here.** The goose speed
+  came from a GPS fix often minutes away; setting it to 0 for every segment
+  moved coarse accuracy by 0.2 points at most (`exps/eval_goose_heads.py`). Most
+  goose segments are on the ground, where both are about 0.
+
 ### Fine heads per species keep accuracy, one class set does not (exp212-221)
 
 One network on gulls and spoonbills (numbers in `status.md`, Both species).

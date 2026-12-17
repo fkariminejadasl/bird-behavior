@@ -1,5 +1,9 @@
 """Train one model on gulls and spoonbills: a coarse head, a fine head per species.
 
+`species_used` picks the species of a run: gull and spoonbill in exp216-221,
+and with brent geese in exp222-230 (`scripts/data/prepare_brent_goose_starts.py`,
+split by video). The token has one channel per species used.
+
 `behavior/model.py::BirdModelSpeciesHeads`: the trunk of
 `BirdModelSmallDilated`, a species token, and three linear heads on the same
 features:
@@ -39,6 +43,7 @@ it. Compare with the single-species models in `exps/eval_species_heads.py`.
     > /home/fatemeh/Downloads/bird/results/tensorboard/<exp>.txt 2>&1
 """
 
+import sys
 from copy import deepcopy
 from datetime import datetime
 from pathlib import Path
@@ -56,10 +61,14 @@ from behavior import data_augmentation as bau
 from behavior import model as bm
 from behavior import utils as bu
 
-# Coarse groups, each label of both species in exactly one. drink: none.
+sys.path.insert(0, str(Path(__file__).resolve().parent / "data"))
+from prepare_brent_goose_starts import GOOSE_NAMES  # noqa: E402
+
+# Coarse groups, each label of the three species in exactly one. None for
+# drink, Drinking, Antagonistic behaviour and Foraging (sitting): left out.
 COARSE = {
-    "fly": ["Flap", "ExFlap", "Manouvre", "Soar", "fly-flap", "fly-soar"],
-    "water": ["Float", "Boat"],
+    "fly": ["Flap", "ExFlap", "Manouvre", "Soar", "fly-flap", "fly-soar", "Flying"],
+    "water": ["Float", "Boat", "Swimming"],
     "land inactive": [
         "SitStand",
         "stand-rest",
@@ -68,6 +77,10 @@ COARSE = {
         "stand-preen",
         "stand-other",
         "stand-shake-feathers",
+        "Resting",
+        "Sitting",  # clean goose labels only
+        "Alert",
+        "Grooming",  # as spoonbill stand-preen
     ],
     "land active": [
         "TerLoco",
@@ -77,8 +90,21 @@ COARSE = {
         "for-handle",
         "for-intake",
         "beg",
+        "Foraging (standing/walking)",
+        "Walking",
     ],
 }
+
+# The goose labels in Jan's categories, the "Behavioral category" column of his
+# files (exp231-236): Grooming, Drinking, Antagonistic behaviour and Foraging
+# (sitting) are Active, so land active, and no goose label is left out.
+COARSE_JAN = {g: [n for n in names if n != "Grooming"] for g, names in COARSE.items()}
+COARSE_JAN["land active"] += [
+    "Grooming",
+    "Drinking",
+    "Antagonistic behaviour",
+    "Foraging (sitting)",
+]
 
 
 def fine_classes(cfg, species):
@@ -170,7 +196,8 @@ def accuracies(model, part, species, token):
 def build_model(cfg, device):
     heads = {"coarse": len(cfg.coarse)}
     heads.update({s: len(fine_classes(cfg, s)) for s in cfg.species})
-    return bm.BirdModelSpeciesHeads(heads=heads, **cfg.model.parameters).to(device)
+    params = {**cfg.model.parameters, "n_species": len(cfg.species)}
+    return bm.BirdModelSpeciesHeads(heads=heads, **params).to(device)
 
 
 def refuse_to_overwrite(cfg):
@@ -308,6 +335,7 @@ def plot_tables(cfg, tables, title, path):
         figsize=(0.5 * sum(widths) + 6, 0.36 * sum(sizes) + 4),
         height_ratios=sizes,
         width_ratios=widths,
+        squeeze=False,  # a 2-D grid also for one species
         layout="constrained",
     )
     to_group = {n: g for g, names in cfg.coarse.items() for n in names}
@@ -375,6 +403,7 @@ def report(cfg, data, device, best_epoch):
 
 def main(cfg):
     refuse_to_overwrite(cfg)
+    cfg.species = {s: cfg.species[s] for s in cfg.species_used}
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     data = load(cfg, device)
     best_epoch = train(cfg, data, device)
@@ -391,9 +420,21 @@ if __name__ == "__main__":
         "train_per": 0.9,
         "glen": 20,
         # data and split per species; to_joint is not used here
-        "species": tj.species_config(tj.GULL_TO_SEPARATE, tj.SPOONBILL_TO_SEPARATE),
+        "species": {
+            **tj.species_config(tj.GULL_TO_SEPARATE, tj.SPOONBILL_TO_SEPARATE),
+            "goose": {
+                "data_file": "/home/fatemeh/Downloads/bird/data/brent_goose_final/"
+                "brent_goose_starts.csv",
+                "labels": GOOSE_NAMES,
+                "split_by": "fix",  # the fix of this file is the video
+                "check_exp": None,  # no earlier goose model to check the split
+                "to_joint": {n: [n] for n in GOOSE_NAMES.values()},
+            },
+        },
+        "species_used": ["gull", "spoonbill"],  # exp216-221; one token each
         "coarse": COARSE,
-        "drop": ["drink"],  # labels left out, after the split
+        # labels left out, after the split
+        "drop": ["drink", "Drinking", "Antagonistic behaviour", "Foraging (sitting)"],
         "add_magnitudes": True,  # 7 channels, as exp197 and exp206-211
         "augment": True,  # random 3D rotation of the acceleration
         "token_drop": 0.5,  # share of training segments with the species unknown
@@ -409,7 +450,6 @@ if __name__ == "__main__":
             "name": "BirdModelSpeciesHeads",
             "parameters": {
                 "in_channels": 7,
-                "n_species": 2,
                 "mid_channels": 20,
                 "dropout": 0.15,
             },
@@ -420,15 +460,21 @@ if __name__ == "__main__":
             "parameters": {"in_channels": 7, "mid_channels": 20, "dropout": 0.15},
         },
     }
-    # Rotation: exp216, 218, 220; no rotation: exp217, 219, 221; seeds 32984,
-    # 1234, 5678. split_seed stays 32984, so all six share one valid split.
+    # exp216-221: gull and spoonbill; rotation in 216, 218, 220, none in 217,
+    # 219, 221. exp222-230, with geese, rotation only: all three species in
+    # 222-224, gull and goose in 225-227, spoonbill and goose in 228-230. Seeds
+    # 32984, 1234, 5678; split_seed stays 32984, so each species keeps one split.
+    # exp231-236: the goose groups of Jan (COARSE_JAN), only drink left out:
+    # geese only in 231-233, all three species in 234-236.
+    three = ["gull", "spoonbill", "goose"]
+    jan = {"coarse": COARSE_JAN, "drop": ["drink"]}
     experiments = [
-        {"exp": 216},
-        {"exp": 217, "augment": False},
-        {"exp": 218, "seed": 1234},
-        {"exp": 219, "seed": 1234, "augment": False},
-        {"exp": 220, "seed": 5678},
-        {"exp": 221, "seed": 5678, "augment": False},
+        {"exp": 231, "species_used": ["goose"], **jan},
+        {"exp": 232, "species_used": ["goose"], "seed": 1234, **jan},
+        {"exp": 233, "species_used": ["goose"], "seed": 5678, **jan},
+        {"exp": 234, "species_used": three, **jan},
+        {"exp": 235, "species_used": three, "seed": 1234, **jan},
+        {"exp": 236, "species_used": three, "seed": 5678, **jan},
     ]
 
     configs = [

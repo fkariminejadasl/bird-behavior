@@ -10,6 +10,100 @@ Accuracies are valid accuracy in %, unless noted; `tr-val` gives train then
 valid. A trailing `hash:...` is the git commit the run was made at. Numbering
 has gaps (runs that were abandoned or folded elsewhere). Newest entries first.
 
+## exp231-236: Jan's goose groups; the clean labels as a test
+
+`scripts/train_species_heads.py` as exp222-230, with the goose coarse groups of
+Jan's files (`COARSE_JAN`): Grooming, Drinking, Antagonistic behaviour and
+Foraging (sitting) land active, only spoonbill drink left out. Geese only
+exp231-233 (5,834 parameters, 14,918 train segments), all three species
+exp234-236 (7,376, 23,386). Seeds 32984, 1234, 5678. About 1 to 2.5 min per run,
+stdout in `tensorboard/231_236.txt`. hash:1fe4700 plus the uncommitted changes.
+Scored by `exps/eval_species_transfer.py`, `table` jan, output in
+`results/species_transfer_jan/`; and, with `table` first, the earlier models
+again with a goose clean column, in `results/species_transfer/`. Tables:
+`status.md`, Across species.
+
+- Asked after a meeting: is gull Boat the reason goose swimming fails, and are
+  the clean labels (Eldar) better?
+- In the goose valid video with swimming, the transition labels give 150
+  Swimming segments, the clean labels 20 Swimming and 141 Grooming: most
+  transition swimming there is grooming on the water.
+- Jan's category per behaviour (the "Behavioral category" column): Grooming,
+  Drinking, Antagonistic behaviour, both Foraging labels Active; Resting,
+  Sitting and Swimming Inactive; Walking and Flying Motion; Alert Alert.
+- Best epochs: 1646, 1783, 1973 (geese only); 1899, 1992, 3780 (all three).
+- Swimming to water, of 150 transition and 20 clean valid segments: geese only
+  38, 35, 36 and 8, 6, 7; all three 22, 27, 15 and 5, 5, 1.
+- Geese only on unseen species: gulls 48.7%, spoonbills 84.7%.
+- Next: `status.md`, TODO, Brent geese.
+
+## exp222-230: species-heads models with brent geese
+
+`scripts/train_species_heads.py`, rotation only, species token dropped for half
+the training segments, seeds 32984, 1234, 5678, `split_seed` 32984. All three
+species exp222-224 (7,193 parameters, 22,920 train segments), gull + goose
+exp225-227 (6,300, 18,352), spoonbill + goose exp228-230 (6,544, 19,020). Geese:
+the transition labels (`scripts/data/prepare_brent_goose_starts.py`), split by
+video, 28 train and 3 valid videos. Left out after the split: goose Drinking,
+Antagonistic behaviour and Foraging (sitting), 466 train and 43 valid segments,
+and spoonbill drink, 7. About 2 min per run, stdout in
+`tensorboard/222_230.txt`. hash:5c01c20 plus the uncommitted changes. Scored by
+`exps/eval_species_transfer.py`, output in `results/species_transfer/`
+(`report.txt`, one confusion-matrix PNG per row). Table: `status.md`, Across
+species, coarse head.
+
+- Best epochs: 3922, 1903, 3287; 2996, 3975, 3747; 3154, 3362, 3799.
+- Geese in training raise goose coarse accuracy on the 3 valid videos from 77.7%
+  (gull + spoonbill, unseen) to 81.8-82.6%. On all 31 videos the unseen models
+  get 81.1% (`exps/eval_goose_heads.py`): the valid videos are harder.
+- Swimming to water, of 150 valid segments: 0, 0, 0 for exp216, 218, 220; 31,
+  42, 44 for exp222-224. The rest mostly land active.
+- Grooming to water with geese in training: 30-40 of 148 valid segments. A
+  guess: grooming on the water.
+- Unseen species: gull + spoonbill carry over to geese better than either alone,
+  77.7% against 71.7% and 74.7%. Geese added to gulls lower the transfer to
+  spoonbills, 89.8% to 86.1%; added to spoonbills they raise the transfer to
+  gulls, 69.6% to 74.4%, ranges overlapping.
+- Cost on the trained species: gull 96.9% alone, 95.1% with geese, 96.1% with
+  all three; spoonbill 96.0%, 95.2%, 96.0%.
+- Next: `status.md`, TODO, Brent geese.
+
+## Brent geese: exp216-221 on goose segments (no new run)
+
+`exps/eval_goose_heads.py`: the species-heads models at epoch 4000, species
+token dropped, on the 19,557 goose segments of
+`scripts/data/prepare_brent_goose_data.py` (`descriptions.md`, Brent goose
+data). Output in `/home/fatemeh/Downloads/bird/results/goose_heads/`: one text
+file per `speed` setting (`nearest.txt`, `zero.txt`, `within_2_s.txt`), and per
+setting the coarse confusion matrices (`coarse_<set>.png`, `.csv`) and the gull
+and spoonbill head counts. hash:3a596e0 plus the two new scripts. Coarse
+accuracy: `status.md`, Brent geese.
+
+- Rotation carries over to a neck collar, no rotation does not: clean set 74.1%
+  against 44.7%, and the no-rotation seeds run from 27.7% to 73.4%.
+- Without Swimming and Grooming, which are nearly always wrong: 84.5% clean,
+  89.0% transition, rotation arm.
+- GPS speed barely matters: speed 0 for every segment gives 74.1% clean and
+  81.3% transition, against 74.1% and 81.1% with the nearest fix. While the tags
+  recorded continuously they fixed GPS once every 300 s
+  (`scripts/data/prepare_brent_goose_data.py`), so only 105 of 19,557 segments
+  have a fix within 2 s, the Ornitela rule: 19 clean and 86 transition. Of
+  these, 103 have an expected group (the other 2 are Drinking and Antagonistic):
+  61.4% of the 19 clean and 74.6% of the 84 transition.
+- % of segments in the expected group, rotation arm, clean / transition set:
+  Foraging 87.0 / 92.7, Walking 95.3 / 92.3, Resting 76.9 / 68.6, Sitting 65.8
+  (clean only), Alert 41.9 (transition only), Flying 13.9 / 80.5, Grooming 4.7 /
+  10.0, Swimming 0.0 / 0.0.
+- Swimming is never water: 97.5 / 88.0% land active. The models learned water
+  from still gulls (Float, Boat); a swimming goose moves its neck.
+- Grooming is land active, 85.9 / 85.7%: the head moves a lot. Spoonbill
+  preening, on a back tag, is land inactive.
+- Gull head, exp216, clean / transition: Foraging Pecking 64 / 71%, Walking
+  TerLoco 49 / 49%, Resting SitStand 77 / 70%. Spoonbill head: mostly beg.
+- Foraging is 58% of the clean and 70% of the transition scored segments, so
+  coarse accuracy follows it.
+- Next: `status.md`, TODO, Brent geese.
+
 ## exp216-221: coarse and per-species heads, with a species token
 
 `scripts/train_species_heads.py`, `BirdModelSpeciesHeads`, 6,666 parameters: the
